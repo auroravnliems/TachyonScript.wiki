@@ -53,7 +53,7 @@ How values look in text:
 | a player, an entity, a world | its name |
 | an item | `3x diamond`, `1x Excalibur` |
 | a location | `world 10.5, 64, -3` |
-| a list, a map | `[1, 2, 3]`, `{gold: 20, iron: 5}` |
+| a list, a map | `[1, 2, 3]`, `{gold: 20, iron: 5}` — each element as it shows on its own: `[1s, 1m 30s]`, `[Steve, Alex]` |
 | a record | `Warp(name=spawn, cost=0)` |
 | a constant such as `Material.OAK_LOG` | `oak_log` |
 
@@ -108,8 +108,17 @@ The two ways out:
 | show the text as it is | `player.send("{text}")` or with formatting around it: `player.send("<gray>{text}")` |
 | format trusted MiniMessage (your own config, a constant, a `text` you built) | `player.send(text.mini(value))` |
 
-Text written directly in the script — string literals, constants, literals joined with `+`,
-and choices between such texts — is yours, so it is MiniMessage without any extra step:
+Text written directly in the script — string literals, constants, literals and templates
+joined with `+`, and choices between such texts — is yours, so it is MiniMessage without any
+extra step. Joining templates with `+` is how a long message is split over lines; the values
+in `{...}` stay plain text, exactly as in one long template:
+
+```tys-body
+player.send("<gold>Welcome back, {player.name}! "
+    + "<gray>You have played here since {time.format(player.firstPlayed, "dd/MM/yyyy")}.")
+```
+
+Choices work the same way:
 
 ```tys-body
 player.send(player.flying ? "<green>You are flying." : "<gray>You are walking.")
@@ -164,7 +173,9 @@ player.send("{tag} {legacyRank} <white>{player.name}")
 | `text.hover(text, hoverText)` | text that shows another text when hovered |
 | `text.join(parts, separator)` | components joined with a separator |
 
-The click helpers are how you build clickable text **from values** safely — the command or URL is
+Values can go straight into a click action too — `"<click:run_command:'/tpaccept {player.name}'>[Accept]</click>"`
+runs `/tpaccept Steve`, with the value inserted as plain text like everywhere else. The click
+helpers build the same clickable text **from values** without a template — the command or URL is
 set as data, not parsed from MiniMessage:
 
 ```tys

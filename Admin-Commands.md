@@ -6,11 +6,11 @@ Everything about scripts is managed with `/tys`. Every sub-command works from th
 |---------|------------|------|
 | `/tys help` | `tachyonscript.admin` | lists the sub-commands you may use |
 | `/tys reload [script]` | `tachyonscript.reload` | compiles changed scripts (or the given one) and activates them |
-| `/tys scripts` | `tachyonscript.admin` | lists the scripts and their event handlers |
+| `/tys scripts` | `tachyonscript.admin` | lists the scripts and what each declares |
 | `/tys info <script>` | `tachyonscript.admin` | details of one script |
 | `/tys errors` | `tachyonscript.admin` | compile errors of the last load and runtime errors since then |
 | `/tys status` | `tachyonscript.admin` | storage, databases, script commands and placeholders |
-| `/tys profile start\|stop\|report` | `tachyonscript.profile` | measures how long event handlers take |
+| `/tys profile start\|stop\|report` | `tachyonscript.profile` | measures how long handlers, commands, tasks and placeholders take |
 | `/tys dump <script> [ir\|code]` | `tachyonscript.debug` | prints the compiled form of a script to the console |
 | `/tys version` | `tachyonscript.admin` | versions, server and addons |
 
@@ -71,14 +71,17 @@ running.`
 
 ```text
 Scripts (generation 7, activated 14:02:31):
-  chat.tys - 2 handlers
-  eco/bank.tys - 0 handlers
-  shop.tys - 4 handlers, has errors (previous version active)
+  chat.tys - 2 handlers, 2 commands
+  eco/bank.tys - no handlers or commands
+  homes.tys - 4 commands
+  playtime.tys - 1 command, 1 task, 1 placeholder
+  shop.tys - 4 handlers, 2 commands, 1 task, 1 placeholder, has errors (previous version active)
   welcome.tys - 1 handler
 ```
 
 Each load creates a new *generation* of scripts; the number tells how many loads happened since
-the server started.
+the server started. A script with "no handlers or commands" is usually a module that other
+scripts import (`eco/bank.tys` above).
 
 ## /tys info
 
@@ -86,10 +89,18 @@ the server started.
 /tys info shop
 shop.tys
   Status: active
+  Module: shop (imports eco.bank)
   Events: block.break, player.join (2), player.quit
+  Commands: /shop, /shop admin
+  Tasks: every 10m
+  Placeholders: %tys_shop_sales%
+  Saved variables: 1 persistent, 2 playerdata
   Functions: 9 (1284 code words)
   Source: 4212 characters, sha256 3f9a0c21b7de
 ```
+
+*Module* is the name other scripts import this one by. *Commands*, *Tasks*, *Placeholders* and
+*Saved variables* only appear when the script has some.
 
 ## /tys errors
 
@@ -120,7 +131,9 @@ TachyonScript status
 
 ## /tys profile
 
-Measures how long each event handler takes, while the server runs normally:
+Measures how long each piece of script takes while the server runs normally: event handlers,
+commands, `every`/`at` tasks, `after` blocks, placeholders and callbacks (menu clicks, web and
+database answers), one line each:
 
 ```text
 /tys profile start
@@ -128,7 +141,9 @@ Measures how long each event handler takes, while the server runs normally:
 /tys profile report
 Profile (301.2 s), slowest first:
   arena.tys event player.move - 184,220 calls, 1930.6 ms total, 10.48 µs avg, 2.1 ms max
+  board.tys placeholder rank - 18,000 calls, 612.4 ms total, 34.02 µs avg, 890.10 µs max
   chat.tys event player.chat - 1,204 calls, 38.2 ms total, 31.74 µs avg, 402.13 µs max
+  rewards.tys every 1m (rewards.tys:4) - 5 calls, 12.3 ms total, 2.46 ms avg, 3.1 ms max
 /tys profile stop
 ```
 
@@ -174,6 +189,8 @@ ERROR plugins/TachyonScript/scripts/shop.tys:14:12 [TYS0201]
 Checked 12 files: 1 error, 0 warnings (212.4 ms)
 ```
 
+A folder is checked like the plugin's scripts folder, so scripts can import each other; a file
+given on its own is checked alone (an `import` of another file then fails, and `tys` says so).
 `tys check` exits with status 1 when a script has errors, so a CI pipeline can refuse broken
 scripts before they reach the server. Other commands: `tys dump tokens|ast|bound|ir|code <file>`
 (compiler stages), `tys docs` (the [API reference](API-Reference) as Markdown), `tys version`.

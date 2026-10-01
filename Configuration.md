@@ -86,10 +86,10 @@ really do heavy work in one go — and consider `async` or splitting the work ov
 
 | Option | Default | Meaning |
 |--------|---------|---------|
-| `slow-execution-warning-ms` | `5` | Event handlers slower than this are logged (0 disables it). |
+| `slow-execution-warning-ms` | `5` | Script executions (handlers, commands, tasks, placeholders...) slower than this are logged (0 disables it). |
 
-A tick lasts 50 ms; a handler taking 5 ms uses a tenth of it. The warning names the handler and
-is repeated at most every 30 seconds per handler:
+A tick lasts 50 ms; a handler taking 5 ms uses a tenth of it. The warning names the handler (or
+command, task, placeholder...) and is repeated at most every 30 seconds for each of them:
 
 ```text
 [TachyonScript] Slow script execution: shop.tys:12, event player.move, 7.41 ms

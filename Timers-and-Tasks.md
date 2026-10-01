@@ -54,8 +54,7 @@ event player.join {
 ```
 
 The code after the block continues at once; the block runs when the time is up. The delay can
-be any duration expression — a variable, a sum, a multiplication — as long as it does not start
-with `(`:
+be any duration expression — a variable, a sum, a multiplication, `(base + extra) * 2`:
 
 ```tys-body
 let delay = 2 seconds

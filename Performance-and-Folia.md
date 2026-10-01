@@ -71,7 +71,8 @@ and tab lists rarely need more than one update per second.
 every player.
 
 **Measure.** `/tys profile start`, play for a few minutes, `/tys profile report` lists every
-handler with its number of calls, total, average and maximum time. Handlers slower than
+handler, command, task, scheduled block and placeholder with its number of calls, total, average
+and maximum time. Handlers slower than
 `performance.slow-execution-warning-ms` (5 ms) are also reported in the console. See
 [Admin commands](Admin-Commands#tys-profile).
 

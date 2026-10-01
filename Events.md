@@ -238,7 +238,7 @@ each event object are in the [API reference](API-Reference). Addons can add more
 |-------|-----------|:------:|---------------|
 | `player.join` | `player: Player` |  | A player joined the server. |
 | `player.quit` | `player: Player` |  | A player left the server. |
-| `player.death` | `victim: Player`, `killer: Player?` |  | A player died. |
+| `player.death` | `victim: Player`, `killer: Player?` | yes | A player died (cancelling it revives the player). |
 | `player.chat` | `player: Player`, `message: string` | yes | A player sent a chat message. |
 | `player.move` | `player: Player`, `from: Location`, `to: Location` | yes | A player moved or turned. |
 | `player.respawn` | `player: Player` |  | A player respawns after dying. |

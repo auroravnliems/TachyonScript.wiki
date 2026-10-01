@@ -156,6 +156,18 @@ Saved values belong to the script's **module** and the variable's **name**. So:
 [TachyonScript] The saved value of shop.stock cannot be loaded as Location (...); the variable starts with its initial value. Saved text: 42
 ```
 
+* adding a field to a saved record keeps the data when the new field has a default value or a
+  nullable type: records saved before the field existed get the default (or `null`). A new
+  field with neither makes the saved records unreadable, and the variable starts from its
+  initial value — for `playerdata var homes: Map<string, Home>`, every player's homes:
+
+```tys
+// Before: record Home(spot: Location, icon: Material)
+record Home(spot: Location, icon: Material, visits: int = 0, note: string? = null)
+
+playerdata var homes: Map<string, Home> = {}
+```
+
 ## What can be saved
 
 | Can be saved | Examples |

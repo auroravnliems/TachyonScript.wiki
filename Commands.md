@@ -214,8 +214,10 @@ command warp.go(name: string) {
 ```
 
 Running `/warp` alone lists the sub-commands (`/warp sub-commands: set, delete, list, go`).
-A sub-command can go deeper (`command shop.admin.reset`). All sub-commands of one command
-must be declared in the same script.
+A sub-command can go deeper (`command shop.admin.reset`). The sub-commands of one command may
+come from several scripts, but keeping them in one script is easier to follow. When two scripts
+declare the same command or sub-command, the one in the script that comes first by path is used
+and the console shows a warning (`Command /warp set is declared by both ...`).
 
 ## Names and conflicts
 
