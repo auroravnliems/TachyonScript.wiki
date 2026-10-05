@@ -6,6 +6,10 @@ Everything about scripts is managed with `/tys`. Every sub-command works from th
 |---------|------------|------|
 | `/tys help` | `tachyonscript.admin` | lists the sub-commands you may use |
 | `/tys reload [script]` | `tachyonscript.reload` | compiles changed scripts (or the given one) and activates them |
+| `/tys disable [script\|all]` | `tachyonscript.manage` | immediately stops a script and its importers, or all scripts; persists across restarts |
+| `/tys enable <script\|all>` | `tachyonscript.manage` | clears the operator stop for the selection and reloads through the normal checks |
+| `/tys performance <milliseconds\|off>` | `tachyonscript.manage` | changes and saves optional slow execution warnings |
+| `/tys security ...` | `tachyonscript.security.admin` | scans, inspects and manages security decisions; see [Security](Security) |
 | `/tys scripts` | `tachyonscript.admin` | lists the scripts and what each declares |
 | `/tys info <script>` | `tachyonscript.admin` | details of one script |
 | `/tys errors` | `tachyonscript.admin` | compile errors of the last load and runtime errors since then |
@@ -28,9 +32,15 @@ Commands that scripts declare have their own permissions (`@permission("...")`);
 /tys reload minigames/spleef.tys
 ```
 
-* Only files that changed since the last load are compiled again — plus the scripts that
-  [import](Modules) a changed module. `/tys reload <script>` compiles that script even if it did
-  not change.
+* `/tys reload` reads the scripts directory and compiles changed files plus the scripts that
+  [import](Modules) a changed module.
+* `/tys reload <script>` reads only the selected file and recompiles it even if unchanged.
+  Its importers are recompiled from their **active source snapshots**, not unrelated edits on
+  disk. Other new, changed or deleted files are not applied by this command. For example,
+  saving both `shop.tys` and `arena.tys`, then reloading `shop`, leaves `arena` unchanged.
+* A targeted reload is atomic for the selected file and required importers: if that group
+  fails, all its previous working versions remain, even in lenient mode. Security revocation
+  and explicit disable still take precedence over keeping old code active.
 * Compilation runs in the background; the server keeps running the old scripts meanwhile.
 * When it is done, the new scripts replace the old ones **at once**: an event is handled either
   entirely by the old or entirely by the new scripts, never by a mix.
@@ -45,12 +55,14 @@ The console (and the player who reloaded) sees a summary:
 [TachyonScript] Loaded 12 scripts, 31 event handlers (2 compiled, 10 unchanged) in 48.3 ms
 ```
 
-When a script has errors, they are printed in full in the console (a short version in chat),
-and in the default `lenient` mode the previous version of that script stays active:
+When a script has errors, the console shows compact source/caret diagnostics (chat has a
+short version). In a full `lenient` reload, the failed script keeps its previous working
+version; in a targeted reload the selected group rolls back together:
 
 ```text
-[TachyonScript] ERROR scripts/shop.tys:14:12 [TYS0201]
-  ...
+[TachyonScript] ERROR scripts/shop.tys:14:12 [TYS0201] Unknown member 'sned' on Player.
+[TachyonScript]   14 |     player.sned("Welcome")
+[TachyonScript]      |            ^^^^
 [TachyonScript] Loaded 12 scripts, 31 event handlers (2 compiled, 10 unchanged) in 45.9 ms; 1 script failed (1 errors)
 [TachyonScript] Kept the previous working version of: shop.tys
 ```
@@ -62,10 +74,49 @@ running.`
 
 * **Add**: put a `.tys` file into `plugins/TachyonScript/scripts/` (subfolders are fine) and run
   `/tys reload`.
-* **Disable** without deleting: rename the file (or a folder) so its name starts with `-`, for
-  example `-shop.tys` or `-old/`, then `/tys reload`. It is unloaded like a removed script.
+* **Stop immediately**: use `/tys disable shop.tys` or `/tys disable all` below.
+* **Exclude on normal reload**: rename the file or folder to start with `-`, for example
+  `-shop.tys` or `-old/`, then `/tys reload`. Normal removal runs its unload hook.
 * **Remove**: delete the file and `/tys reload`. Its saved variables stay in the database; if you
   add the script back later, they come back too.
+
+## /tys disable and /tys enable
+
+```text
+/tys disable shop.tys
+/tys disable all
+/tys enable shop.tys
+/tys enable all
+```
+
+`/tys disable` with no argument means `all`; `diable` is accepted as an alias for `disable`.
+Stopping a file also stops its transitive importers. Their handlers, commands, tasks,
+callbacks and owned resources are retired; old exported functions cannot run again.
+Emergency disable **skips `on unload`**, since that hook may contain the same faulty logic.
+It does not undo completed transactions or restore items already moved.
+
+Stops are saved in `plugins/TachyonScript/disabled-scripts.properties`. They survive reloads
+and restarts; a global stop also prevents new files from activating. If saving a stop fails,
+scripts still stop in the current process, but fix the reported I/O problem before relying
+on persistence. A failed save when enabling leaves the stop in place.
+
+Enabling one file clears only that file's operator stop; enable stopped importers separately
+or use `enable all`. A global stop requires `enable all`. Compilation and security checks
+still apply. `/tys scripts` and `/tys info` show `disabled by operator`; a global stop is
+reported as `Emergency stop active`. [Security quarantines](Security) are separate and are
+not cleared by these commands.
+
+## /tys performance
+
+```text
+/tys performance 50
+/tys performance off
+```
+
+Warnings are off by default. A positive millisecond threshold enables warnings and saves
+the setting without a restart. `off` disables them. Only outer executions on tick threads
+are warned about, at most once per function per 30 seconds. Async work is still measured
+by `/tys profile`; profiling does not require warnings to be enabled.
 
 ## /tys scripts
 
@@ -109,8 +160,8 @@ Last load: 1 errors, 2 warnings
 ERROR scripts/shop.tys:14:12 [TYS0201] Unknown member 'sned' on Player.
 WARNING scripts/shop.tys:3:9 [TYS0301] Variable 'x' is never used.
 Runtime errors since the last reload:
-  37x shop.tys:48 List index 5 is out of bounds (size 2).
-  2x arena.tys:102 Division by zero.
+  37x shop.tys:48:12 List index 5 is out of bounds (size 2).
+  2x arena.tys:102:9 Division by zero.
 ```
 
 Runtime errors are counted per place in a script, most frequent first. The full report of each
@@ -161,13 +212,13 @@ Prints the compiled form of a script to the console — for curiosity, or for bu
 ## /tys version
 
 ```text
-TachyonScript 0.2.0
+TachyonScript 0.5.1-SNAPSHOT
   Language level: 2
   IR format: 2
   Backend: interpreter
   Reload mode: lenient
   Server: Paper 1.21.11
-  Java: 21.0.5
+  Java: 21.0.12
   Addons: none
 ```
 

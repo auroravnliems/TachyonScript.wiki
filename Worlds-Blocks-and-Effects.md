@@ -271,6 +271,41 @@ command smite(target: Player) {
 `world.createExplosion(location, power, fire, breakBlocks)` chooses whether it sets fires and
 breaks blocks.
 
+## Typed block states and signs
+
+`block.blockData` keeps its existing string API. `block.data` is the typed `BlockData`
+property; the getter returns a copy and assignment applies it. `BlockData(text)` parses a
+namespaced state, and `Material.OAK_STAIRS.createBlockData()` creates a default state.
+
+```tys
+function faceEast(block: Block) {
+    let stairs = BlockData("minecraft:oak_stairs[facing=east]")
+    block.data = stairs
+    log("Applied {stairs.material}: {stairs.asString}")
+}
+```
+
+`copy()`, `matches(other)` and `merge(other)` support working with states without mutating
+the original. `matches` checks properties explicitly present in parsed data; `merge` needs
+compatible parsed data. `setBlockData(data, physics)` controls physics updates explicitly.
+Other members report light emission, replaceability, map color and tool requirements.
+
+Use `SignSide.FRONT` or `SignSide.BACK` for a sign's four lines, glow and text dye color:
+
+```tys
+function labelSign(block: Block) {
+    block.setSignLine(SignSide.FRONT, 0, "<gold>Welcome")
+    block.setSignLine(SignSide.BACK, 0, "<gray>See you soon")
+    block.setSignGlowing(SignSide.FRONT, true)
+    block.setSignColor(SignSide.FRONT, DyeColor.YELLOW)
+    block.signWaxed = true
+}
+```
+
+Call this only for a sign block. Indexes are `0..3`; a wrong block or index is a runtime
+error. Setters commit the sign update. `signLine`, `signGlowing` and `signColor` read the
+selected side. Full signatures are in the [API reference](API-Reference).
+
 ## Threads (Folia)
 
 On Folia, blocks and entities belong to the region that owns their chunk. Reading is always

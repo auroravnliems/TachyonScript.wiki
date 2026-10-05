@@ -17,8 +17,9 @@ left to figure out while the server runs:
 * **Unused events cost nothing.** The server only listens to an event while a loaded script
   handles it.
 
-Measured with JMH on a shared 4-vCPU cloud VM (lower is better; the full setup and all results
-are in the repository's [benchmarks](https://github.com/auroravnliems/TachyonScript/blob/main/docs/benchmarks.md)):
+Historical measurements with JMH on a shared 4-vCPU cloud VM (not a new benchmark of
+0.5.1-SNAPSHOT; lower is better). The full setup and results
+are in the repository's [benchmarks](https://github.com/auroravnliems/TachyonScript/blob/main/docs/benchmarks.md):
 
 | Operation | Time |
 |-----------|------|
@@ -72,22 +73,30 @@ every player.
 
 **Measure.** `/tys profile start`, play for a few minutes, `/tys profile report` lists every
 handler, command, task, scheduled block and placeholder with its number of calls, total, average
-and maximum time. Handlers slower than
-`performance.slow-execution-warning-ms` (5 ms) are also reported in the console. See
+and maximum time. Slow warnings are **off by default**. `/tys performance 50` enables
+them and saves the threshold; `/tys performance off` disables them. Configuration uses
+`performance.slow-execution-warnings: false` and `slow-execution-warning-ms: 50` by default.
+Only outer executions on tick threads are warned about, at most once per function per
+30 seconds. Async work is measured by the profiler without slow-warning messages. See
 [Admin commands](Admin-Commands#tys-profile).
 
 ## Runaway scripts
 
-A script cannot freeze the server:
+The engine limits runaway script execution:
 
 * an execution that runs longer than `safety.max-execution-time-ms` (1 second) is stopped with an
   error pointing at the loop;
 * functions calling each other deeper than `safety.recursion-limit` (128) are stopped;
+* security's per-script pending task quota defaults to 1024;
 * the same error at the same place is logged once and then counted, so a failing handler of a
   frequent event cannot flood the console.
 
 The only thing the watchdog cannot interrupt is a single call into the server or another plugin
 that itself blocks.
+
+For a script that compiles but has faulty game logic, use `/tys disable <file>` or
+`/tys disable all`. The stop persists across restart and skips unload hooks; it does not
+undo completed changes. See [Admin commands](Admin-Commands#tys-disable-and-tys-enable).
 
 ## Folia
 
@@ -95,8 +104,9 @@ that itself blocks.
 is divided into regions, and each region runs on its own thread at the same time as the others.
 Plugins must not touch an entity or a block from a thread that does not own it.
 
-TachyonScript declares `folia-supported: true`, and **the same scripts run on Paper and Folia
-without changes**. What it does for you:
+TachyonScript declares `folia-supported: true`. Follow the ownership rules and limitations
+below when running scripts on Folia. The 0.5.1 GUI update was tested live on Paper 1.21.11;
+it was not tested live on Folia in that update. The integration provides:
 
 * **Event handlers run on the thread that fired the event** — the region of the player or block.
   Handlers for different areas of the world run in parallel.
@@ -107,8 +117,8 @@ without changes**. What it does for you:
   `map[key] += 1` are atomic; loops iterate over snapshots.
 * **Timers follow what they belong to.** `after ... for player { }` and `every ... for entity { }`
   run on the thread that owns the player or entity, wherever it moves. Top-level `every`/`at`
-  tasks, `sync { }` blocks and callbacks (menus, databases, web requests) run on the global
-  region thread.
+  tasks, `sync { }` blocks and database/web callbacks use the global region thread.
+  Menu click callbacks run on the clicking player's thread.
 * **Menus, boss bars, titles and messages** work everywhere.
 
 A few things behave differently on Folia:

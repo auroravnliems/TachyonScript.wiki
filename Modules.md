@@ -113,6 +113,12 @@ Move what both modules need into a third module that imports neither of them.
 
 TachyonScript keeps modules and the scripts that import them consistent:
 
+For `/tys reload <file>`, only that file is read from disk. Required importers use their
+active source snapshots and unchanged dependencies keep their active revisions. Unrelated
+new, edited or deleted files are not applied. If any selected member fails, the whole selected
+group keeps its previous working versions, even in lenient mode. A full `/tys reload` applies
+the directory's changes under the configured reload mode.
+
 * When a **module changes**, every script that imports it is compiled again against the new
   version during the same reload — a script never runs against a different module than the one
   it was checked against. If the new module breaks an importer (a function was renamed), the
@@ -122,6 +128,12 @@ TachyonScript keeps modules and the scripts that import them consistent:
   menus keep running.
 * Variables of a module keep their values while the module itself is unchanged, even when its
   importers reload. `persistent` values survive any reload.
+
+`/tys disable <file>` also stops transitive importers and persists those operator stops.
+Enabling the dependency alone does not enable the stopped importers: enable each or use
+`/tys enable all`. Security review also includes the dependency/importer context; changing
+a caller can invalidate an earlier approval. See [Admin commands](Admin-Commands) and
+[Security](Security).
 
 ## Organising a server with modules
 

@@ -1,8 +1,10 @@
 # Configuration
 
 TachyonScript is configured in `plugins/TachyonScript/config.yml`, created with sensible
-defaults on the first start. Most servers never change anything. Changes take effect after a
-**server restart** (`/tys reload` reloads scripts, not the configuration).
+defaults on the first start. Most servers never change anything. General configuration edits
+take effect after a **server restart**; `/tys reload` reloads scripts. Two commands apply
+specific settings live: `/tys performance <milliseconds|off>` saves slow-warning settings,
+and `/tys security reload` reads security settings and rescans sources.
 
 Invalid values are reported in the console and replaced by their default, so a typo never stops
 the plugin:
@@ -15,20 +17,38 @@ the plugin:
 ## The whole file
 
 ```yaml
+# TachyonScript configuration.
+# Every option has a sensible default; most servers never need to change anything.
+
 reload:
+  # What happens when some scripts fail to compile on load or reload:
+  #   lenient - failed scripts keep their previous working version (or stay disabled);
+  #             all other scripts are updated.
+  #   strict  - any failure cancels the whole load; the previous scripts stay active.
   mode: lenient
 
 safety:
+  # Maximum nesting of script function calls.
   recursion-limit: 128
+  # A single script execution running longer than this is stopped (runaway loops).
   max-execution-time-ms: 1000
 
 performance:
-  slow-execution-warning-ms: 5
+  # Optional tick-thread warnings. Async work is measured by /tys profile only.
+  # Use /tys performance <milliseconds|off> to change this without restarting.
+  slow-execution-warnings: false
+  # At most one warning per function per 30 seconds. 0 also disables warnings.
+  slow-execution-warning-ms: 50
 
 runtime:
+  # Execution backend. Only 'interpreter' exists yet; the bytecode backend is planned.
   backend: interpreter
 
 storage:
+  # Where 'persistent var' and 'playerdata var' values are saved:
+  #   sqlite - a file in the plugin folder (the default; nothing to set up)
+  #   mysql  - a MySQL or MariaDB server (share data between servers)
+  #   memory - not saved at all (for testing)
   type: sqlite
   sqlite-file: data.db
   mysql:
@@ -37,12 +57,32 @@ storage:
     database: minecraft
     user: root
     password: ''
+    # Extra JDBC connection properties, for example useSSL: 'false'.
     properties: {}
+  # How often changed values are written, in seconds. They are also written when a player
+  # leaves, on reload and on shutdown. 0 writes only then.
   flush-interval-seconds: 30
 
+# Databases scripts open with Database("name"). SQLite files are relative to the plugin folder.
+# Scripts can also open their own SQLite files with Database.sqlite("file.db") (in the
+# 'databases' folder) without any configuration.
 databases: {}
+#  main:
+#    type: sqlite
+#    file: databases/main.db
+#  network:
+#    type: mysql
+#    host: localhost
+#    port: 3306
+#    database: network
+#    user: minecraft
+#    password: secret
+#    pool-size: 4
+#    properties:
+#      useSSL: 'false'
 
 commands:
+  # Messages of script commands (MiniMessage). Values in <...> are inserted as plain text.
   messages:
     no-permission: '<red>You do not have permission to use this command.'
     player-only: '<red>Only players can use this command.'
@@ -55,7 +95,39 @@ commands:
     subcommands: '<gold>/<label></gold> <gray>sub-commands:</gray> <commands>'
 
 debug:
+  # Include Java causes in runtime error reports and enable log.debug(...) output.
   enabled: false
+# Security approval happens before linking and activation. Quarantine preserves immutable source snapshots.
+security:
+  enabled: true
+  provider: qwen
+  max-source-nodes: 25000
+  max-findings: 500
+  max-pending-tasks: 1024
+  allowed-network-hosts: [] # Exact, administrator-trusted exceptions, including private service hosts.
+  native-capabilities: {} # Resolved native declaration ID -> capability for addons.
+  ai:
+    enabled: false # Enable after configuring an endpoint, model and secret.
+    required: true # When enabled, failures keep new/modified revisions pending.
+    endpoint: "" # Full Qwen-compatible chat/completions URL; no endpoint/model is hard-coded.
+    model: ""
+    api-key: "${QWEN_API_KEY}"
+    connect-timeout-ms: 5000
+    read-timeout-ms: 15000
+    max-retries: 2
+    max-request-bytes: 1048576
+    max-response-bytes: 262144
+    max-review-parts: 32
+    max-output-tokens: 4096 # Bounded per-request completion budget; truncated reviews cannot approve scripts.
+    confidence:
+      warn: 0.80
+      auto-disable: 0.95
+  discord:
+    enabled: false
+    webhook: "${TACHYON_SECURITY_DISCORD_WEBHOOK}"
+    include-source-snippets: true
+    timeout-ms: 10000
+    max-retries: 2
 ```
 
 ## reload
@@ -70,6 +142,11 @@ debug:
 * **strict** — if any script fails, nothing changes at all; the previous scripts stay active.
   Useful when scripts depend on each other and must always be updated together.
 
+These modes describe full reloads. A targeted `/tys reload <file>` reads only that file,
+uses active sources for importers, and rolls back the selected group together if any member
+fails, even in lenient mode. Operator stops and security revocations cannot be rolled back
+into active scripts. See [Admin commands](Admin-Commands#tys-reload).
+
 ## safety
 
 | Option | Default | Meaning |
@@ -77,22 +154,25 @@ debug:
 | `recursion-limit` | `128` | How deeply script functions may call each other. |
 | `max-execution-time-ms` | `1000` | A single execution (one event handler, command, timer run, ...) running longer than this is stopped. |
 
-These limits make it impossible for a script to freeze the server: an endless loop or an
-endless recursion is stopped with an error that points at the script line, and the server
-continues. The errors cannot be caught with `try`/`catch`. Raise the time only for scripts that
+These limits stop runaway script loops and recursion with an error that points at the script
+line. They cannot interrupt an individual blocking native call into the server or an addon.
+The limit errors cannot be caught with `try`/`catch`. Raise the time only for scripts that
 really do heavy work in one go — and consider `async` or splitting the work over ticks instead.
 
 ## performance
 
 | Option | Default | Meaning |
 |--------|---------|---------|
-| `slow-execution-warning-ms` | `5` | Script executions (handlers, commands, tasks, placeholders...) slower than this are logged (0 disables it). |
+| `slow-execution-warnings` | `false` | Enables optional warnings on tick threads. |
+| `slow-execution-warning-ms` | `50` | Threshold in milliseconds when warnings are enabled; `0` also disables them. |
 
-A tick lasts 50 ms; a handler taking 5 ms uses a tenth of it. The warning names the handler (or
-command, task, placeholder...) and is repeated at most every 30 seconds for each of them:
+A tick normally has a 50 ms budget. Warnings are **off by default**, including when an old
+configuration contains only a numeric threshold. Set both keys or use `/tys performance 50`.
+The warning names the outer handler, command or task and repeats at most every 30 seconds
+for that function. Async work is excluded from warnings but remains in `/tys profile`:
 
 ```text
-[TachyonScript] Slow script execution: shop.tys:12, event player.move, 7.41 ms
+[TachyonScript] Slow script execution: shop.tys:12, event player.move, 57.41 ms
 ```
 
 It helps find handlers worth optimising; `/tys profile` measures all of them (see
@@ -203,6 +283,14 @@ commands:
 
 Turn it on while developing scripts or investigating a problem, and off on a live server.
 
+## security
+
+Deterministic checks are enabled by default; AI review and Discord delivery are disabled.
+Security review runs before activation and can leave a revision pending, disabled or
+quarantined even when it compiles. Settings and operator recovery are explained in
+[Security](Security). `/tys security reload` applies this section and rescans sources.
+Turning the scanner off does not release existing quarantines.
+
 ## Files and folders
 
 | Path | Content |
@@ -213,9 +301,12 @@ Turn it on while developing scripts or investigating a problem, and off on a liv
 | `databases/` | SQLite files opened by scripts |
 | `files/` | files scripts read and write with `files.*` |
 | `logs/` | reports of internal compiler errors (`compiler-error-*.log`) |
+| `disabled-scripts.properties` | persistent operator stops created by `/tys disable` |
+| `security/` | security audit, preserved source/report snapshots and delivery state |
 
 ## Next
 
 * [Admin commands](Admin-Commands)
+* [Security](Security)
 * [Saving data](Saving-Data) and [Databases](Databases)
 * [Performance and Folia](Performance-and-Folia)

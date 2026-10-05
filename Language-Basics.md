@@ -118,6 +118,12 @@ let admins = server.players
 
 ## Next
 
+The repository's `docs/compiler/parser.md` lists the complete language-level-2 declarations
+and precedence table. `try`/`catch`/`finally`,
+commands, modules, saved variables and tasks are implemented. `gui`, `eventtype`,
+`script`, declaration-style `cooldown` and `wait` are rejected with alternatives;
+`@cooldown` is a supported command annotation.
+
 * [Control flow](Control-Flow) — `if`, loops, `switch`, `try`
 * [Functions and lambdas](Functions-and-Lambdas)
 * [Lists, maps and records](Lists-Maps-and-Records)

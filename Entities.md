@@ -243,6 +243,25 @@ unloaded, or after a restart), remember its `uuid` — or mark it with a [tag](C
 and look for the tag. `entity.valid` tells whether an entity value still refers to an entity in
 the world. `entity.id` is a number that is only unique until the server restarts.
 
+## Bounding boxes
+
+`entity.boundingBox` and `block.boundingBox` return copies in world coordinates.
+`BoundingBox(x1, y1, z1, x2, y2, z2)` normalizes opposite corners. Its `min`, `max` and
+`center` are new vectors; `width`, `height`, `depth` and `volume` describe its size.
+
+```tys-body
+let box = BoundingBox(0.0, 0.0, 0.0, 2.0, 2.0, 2.0)
+let larger = box.expand(1.0)
+let shifted = box.shift(Vector(4.0, 0.0, 0.0))
+log("Inside: {box.contains(Vector(1.0, 1.0, 1.0))}; larger volume: {larger.volume}")
+log("Overlap: {box.overlaps(shifted)}; enclosing volume: {box.union(shifted).volume}")
+```
+
+`expand`, `shift`, `union` and `copy` return new boxes, leaving the original unchanged.
+Point containment includes minimum faces and excludes maximum faces. `overlaps` requires
+positive extent; touching faces alone are not overlap. Coordinates do not identify a world:
+check that locations belong to the same world before using their boxes together.
+
 ## Threads (Folia)
 
 On Folia each region of the world has its own thread. Reading any entity is always allowed.

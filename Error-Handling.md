@@ -10,6 +10,11 @@ Mistakes in scripts show up in two ways:
 
 ## Compile errors
 
+The plugin console uses a compact form with the location, diagnostic code, message and
+source/caret on consecutive lines. The CLI retains the expanded examples below. Both
+report the same compiler locations and diagnostic IDs; multiline reports no longer add
+blank log records between every line on Paper.
+
 Every problem the compiler finds is shown with its place, the code around it, an explanation and
 usually a way to fix it:
 
@@ -142,10 +147,12 @@ running:
 
 ```text
 [TachyonScript] TachyonRuntimeError: Slot 40 does not exist (the menu has slots 0 to 26).
-  at shop.tys:18 (command /shop)
-          menu.set(40, ItemStack(Material.BREAD))
-          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  at shop.tys:31 (function openShop)
+[TachyonScript]   --> shop.tys:18:5 [script]
+[TachyonScript]   at shop.tys:18 (function openShop)
+[TachyonScript]   18 |     menu.set(40, ItemStack(Material.BREAD))
+[TachyonScript]      |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[TachyonScript]   at shop.tys:31 (command /shop)
+[TachyonScript]   Use /tys errors to review; /tys disable shop.tys to stop this script.
 ```
 
 The lines after the first `at` show the chain of calls (innermost first). The other handlers of
@@ -156,10 +163,17 @@ the event, the other scripts and the server keep running. A player whose command
 repetitions are counted and summarized at most once a minute:
 
 ```text
-[TachyonScript] TachyonRuntimeError at arena.tys:48 occurred 2317 more times: Division by zero.
+[TachyonScript] TachyonRuntimeError at arena.tys:48:12 occurred 2317 more times: Division by zero.
 ```
 
-`/tys errors` lists every place with its count since the last reload.
+`/tys errors` lists each place with its count. A targeted reload clears only the selected
+scripts' error history; unrelated running scripts retain theirs. An error site includes the
+line and column, so different failures on one line remain distinguishable.
+
+A script can have an economic or permission bug without throwing an error. Use the
+[emergency stop](Admin-Commands#tys-disable-and-tys-enable) while repairing it. A
+[security decision](Security) is separate from both a compile error and a runtime error;
+use the incident's inspect/approve/restore flow for a quarantined revision.
 
 ### Kinds of runtime errors
 
@@ -232,6 +246,10 @@ command sacrifice(levels: int) {
 
 `throw` accepts a message (`string`) or a caught error. A thrown error that nobody catches is
 reported like any other runtime error, with the kind `thrown`.
+
+`finally` may contain lambdas and scheduled blocks, including `sync { ... }` inside
+`async { ... }`. Cleanup is emitted at each exit, but each lambda function is compiled
+once. Scheduling cleanup queues it as usual; it does not make that work immediate.
 
 ## Avoiding errors in the first place
 

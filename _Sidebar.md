@@ -34,6 +34,8 @@
 **Running it**
 * [Configuration](Configuration)
 * [Admin commands](Admin-Commands)
+* [Security](Security)
+* [Release notes](Release-Notes)
 * [Performance and Folia](Performance-and-Folia)
 * [Writing addons](Writing-Addons)
 * [API reference](API-Reference)

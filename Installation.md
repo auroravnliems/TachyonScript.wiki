@@ -15,8 +15,9 @@ Databases need nothing extra: Paper already contains the SQLite and MySQL driver
 
 ## Installing
 
-1. Download `TachyonScript-<version>.jar` (or build it: `./gradlew build` in the
-   repository, then take `tachyon-plugin/build/libs/TachyonScript-<version>.jar`).
+1. Use `TachyonScript-0.5.1-SNAPSHOT.jar` (or build it: `./gradlew build` in the
+   repository, then take `tachyon-plugin/build/libs/TachyonScript-0.5.1-SNAPSHOT.jar`).
+   This is the packaged plugin; the individual module JARs are not server plugins.
 2. Put it into your server's `plugins/` folder.
 3. Start the server. TachyonScript creates:
 
@@ -28,26 +29,33 @@ plugins/TachyonScript/
 ├── data.db             saved variables (created when first needed)
 ├── databases/          SQLite files opened by scripts
 ├── files/              files scripts read and write
+├── disabled-scripts.properties  persistent operator stops (created when needed)
+├── security/           security audit and preserved incidents
 └── logs/               reports of internal errors
 ```
 
 4. Edit `scripts/example.tys` or add your own `.tys` files, then run **`/tys reload`**.
 
-A file or folder whose name starts with `-` is ignored — rename `shop.tys` to
-`-shop.tys` to disable it without deleting it.
+A file or folder whose name starts with `-` is ignored on a normal reload.
+For an immediate persistent stop use `/tys disable shop.tys`; unlike renaming followed by
+reload, emergency disable skips unload hooks. See [Admin commands](Admin-Commands).
+
+The deterministic [security scanner](Security) is enabled by default. A compiled script
+can still be blocked before activation; inspect the reported incident instead of assuming
+reload succeeded. Optional AI and Discord settings start disabled.
 
 ## Checking that it works
 
 Run `/tys version` in the console or as an operator:
 
 ```text
-TachyonScript 0.2.0
+TachyonScript 0.5.1-SNAPSHOT
   Language level: 2
   IR format: 2
   Backend: interpreter
   Reload mode: lenient
   Server: Paper 1.21.11
-  Java: 21.0.5
+  Java: 21.0.12
   Addons: none
 ```
 

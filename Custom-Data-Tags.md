@@ -182,6 +182,35 @@ command claim {
 | a player or the server | [`playerdata var` / `persistent var`](Saving-Data) |
 | many players, searchable | a [database](Databases) |
 
+## Temporary metadata
+
+`Entity` (including Player), `Block` and `World` also provide `metadata(key): any?`,
+`setMetadata(key, value)`, `hasMetadata(key)` and `removeMetadata(key)`. Setting `null`
+removes the value. This is TachyonScript's own shared temporary store, separate from saved
+tags and Bukkit/plugin metadata. Prefix keys with your module to avoid collisions;
+keys must contain 1–128 characters.
+
+```tys
+@playerOnly
+command editing {
+    let enabled = !player.hasMetadata("wiki:editing")
+    if enabled {
+        player.setMetadata("wiki:editing", true)
+    } else {
+        player.removeMetadata("wiki:editing")
+    }
+    player.send("<gray>Editing: {enabled}")
+}
+```
+
+The **last script revision to write a value owns it**. Reloading, disabling or retiring
+that revision removes its values. If another script overwrites the key, retiring the old
+writer does not delete the new writer's value. Entity removal, block chunk unload and world
+unload also clean up the corresponding entries; shutdown clears the store.
+
+Do not use this for money or data that must survive reloads/restarts. Use saved variables or
+the persistent tags described above. Metadata has no ItemStack/Chunk overload in this API.
+
 ## Next
 
 * [Items and inventories](Items-and-Inventories)

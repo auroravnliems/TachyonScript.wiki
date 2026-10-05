@@ -4,6 +4,10 @@ A **menu** is a chest screen (a GUI) whose slots run your functions when they ar
 shops, selectors, confirmations, settings, teleport menus. Players cannot take items out of a
 menu or put items into it unless you allow it.
 
+The Java test platform can exercise chest menus and click callbacks, deferred close/open
+ordering, `menu.inventory.set` retaining callbacks, and menus closing with their retired
+script. It does not model inventory packets or drag gestures; test Bukkit integration on Paper.
+
 ```tys
 playerdata var coins: int = 100
 
@@ -79,6 +83,11 @@ the center of a 3-row menu. Using a slot the menu does not have is a runtime err
 
 ## The click
 
+While a `Menu(...)` is open, generic `player.inventoryClick` and `player.inventoryDrag`
+handlers do not receive events anywhere in that view: menu slots, the player's bottom
+inventory, or outside the window. This applies at every priority, with `@ignoreCancelled`,
+and even with `allowTaking = true`. Use the menu's slot callbacks for its buttons.
+
 The function of a slot receives a `MenuClick`:
 
 | Member | Meaning |
@@ -91,7 +100,7 @@ The function of a slot receives a `MenuClick`:
 | `click.item`, `click.cursor` | the item in the slot; the item on the cursor |
 | `click.menu` | the menu |
 | `click.close()` | closes the menu for this player right after the click |
-| `click.cancelled` | `true` by default; set it to `false` to let this click move the item |
+| `click.cancelled` | starts as `!menu.allowTaking`; set it to `false` to let this click move the item, or `true` to block it |
 
 ```tys
 function amountItem(amount: int): ItemStack {
@@ -125,6 +134,11 @@ While a menu is open, the player can still use their own inventory at the bottom
 screen — except the clicks that would move items **into** the menu (shift-clicks and
 double-clicks), which are cancelled. Dragging items over the menu is cancelled too. With
 `menu.allowTaking = true` all of this is allowed.
+
+This movement policy is separate from event delivery: generic click/drag handlers remain
+excluded even when taking is allowed. A slot callback runs once for its click and can
+explicitly override cancellation. Drags touching the top inventory are blocked while the
+menu is locked; drags confined to the player's own inventory remain allowed.
 
 ## One menu for everyone, or one per player
 

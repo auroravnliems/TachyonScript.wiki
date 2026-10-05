@@ -251,6 +251,37 @@ Entities are managed by the region that owns them; changing a hologram far away 
 script's thread is handed to that region automatically (see
 [Performance and Folia](Performance-and-Folia)).
 
+## Typed display transforms
+
+`TextDisplay`, `ItemDisplay` and `BlockDisplay` inherit `Display`. The existing text-display
+`scale` and `billboard` APIs remain; use `displayScale: Vector` and `billboardMode: Billboard`
+for typed transforms. Translation, scale and rotations are copies: assign the result back
+to the display to apply it.
+
+```tys
+function styleDisplay(display: TextDisplay) {
+    display.billboardMode = Billboard.CENTER
+    display.translation = Vector(0.0, 0.5, 0.0)
+    display.displayScale = Vector(1.5, 1.5, 1.5)
+    display.leftRotation = Quaternion.axisAngle(Vector(0.0, 1.0, 0.0), 0.25)
+    display.brightness = Brightness(15, 15)
+    display.interpolationDuration = 10
+    display.teleportDuration = 5
+    display.alignment = TextAlignment.CENTER
+    display.opacity = 255
+    display.defaultBackground = false
+}
+```
+
+`Quaternion(x, y, z, w)` normalizes finite, nonzero input. `axisAngle(axis, radians)` needs a
+nonzero axis and uses radians. Transform vectors must remain finite when converted to the
+display's float components. `Brightness(blockLight, skyLight)` accepts 0–15 for each value;
+assign `null` to restore natural lighting.
+
+Interpolation uses ticks. `teleportDuration` is 0–59 and text `opacity` is 0–255.
+`ItemDisplay.item` and `.transform` control its item/model pose; `BlockDisplay.blockData`
+uses typed BlockData. Bounding boxes are described on [Entities](Entities#bounding-boxes).
+
 ## Next
 
 * [Messages and text](Messages-and-Text)

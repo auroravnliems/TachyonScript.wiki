@@ -245,6 +245,28 @@ command trial {
 | `swingMainHand()` | plays the arm swing animation |
 | `kick(reason)` | disconnects the player with a message |
 
+## Statistics
+
+`Statistic` identifies vanilla counters. Match the overload to `statistic.parameterType`:
+`UNTYPED` takes no extra key, `ITEM`/`BLOCK` takes a `Material`, and `ENTITY` takes an
+`EntityType`. A mismatched key is a runtime error.
+
+```tys
+@playerOnly
+command mystats {
+    let jumps = player.statistic(Statistic.JUMP)
+    let stone = player.statistic(Statistic.MINE_BLOCK, Material.STONE)
+    let zombies = player.statistic(Statistic.KILL_ENTITY, EntityType.ZOMBIE)
+    player.send("<gold>Jumps: {jumps}; stone mined: {stone}; zombies killed: {zombies}.")
+}
+```
+
+For each overload there are `setStatistic(statistic, [key,] value)`,
+`incrementStatistic(statistic, [key,] amount)` and `decrementStatistic(...)` variants.
+Set values must be nonnegative; increment/decrement amounts must be positive, and counters
+cannot be reduced below zero. Check the exact signatures in the [API reference](API-Reference).
+These APIs currently belong to online `Player`; offline statistic access is not implemented.
+
 ## Offline players
 
 An `OfflinePlayer` is any player the server knows, online or not:

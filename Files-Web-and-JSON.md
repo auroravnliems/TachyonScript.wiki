@@ -1,5 +1,10 @@
 # Files, web and JSON
 
+For Java tests, `TestPlatform` keeps text files in memory and records HTTP requests without
+connecting to the network. Configure `platform.interactions().http(status, body)` before
+the call; the reply runs on the next simulated tick. Status `-1` can model a connection
+failure. These tests exercise script decisions, not real transport or filesystem security.
+
 ## Files
 
 Scripts can read and write text files in one folder: `plugins/TachyonScript/files/`. Paths are
@@ -43,6 +48,7 @@ command rules {
 
 * Paths look like `"rules.txt"` or `"logs/2026/joins.log"`. An absolute path, a drive letter or
   `..` that leaves the folder is a runtime error.
+  Symlinks and escaping directory junctions are also rejected.
 * Files are UTF-8 text; reading is limited to 16 MB per file.
 * File operations wait for the disk. For big files, or files written very often, do the work in
   an `async { }` block (see [Timers and tasks](Timers-and-Tasks#background-work-async-and-sync)).
@@ -77,12 +83,22 @@ command uuid(name: string) {
 | `web.post(url, body, contentType, (status, body) => ...)` | a POST request with a body, e.g. `"application/json"` |
 
 * Only `http://` and `https://` addresses are allowed.
+* Private, loopback and metadata destinations are blocked by default. DNS answers and
+  redirects are checked before connecting. Exact administrator-owned host exceptions
+  belong in `security.allowed-network-hosts`; see [Security](Security#file-and-network-boundaries).
 * A request that fails (no connection, a timeout after 30 seconds, an invalid certificate) calls
   the function with status `-1` and the error message as `body`.
-* Redirects are followed. Requests carry the header `User-Agent: TachyonScript (...)`.
+* Redirects are bounded and rechecked; HTTPS downgrades and cross-origin POST-body forwarding
+  are rejected. Requests carry the header `User-Agent: TachyonScript (...)`.
 * The function only runs if the script is still loaded when the answer arrives.
 
 ### Sending to a webhook
+
+The URL below is an inert placeholder. Keep real webhook credentials out of shared scripts
+and logs. For security notifications use the plugin's server-owned
+[Discord configuration](Security#configuration). A custom script that reads a destination
+or sensitive content from a file can require explicit security review; compiling it alone
+does not grant activation or network access.
 
 ```tys
 const WEBHOOK = "https://discord.com/api/webhooks/000000000000000000/your-token"

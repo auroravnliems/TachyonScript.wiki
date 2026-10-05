@@ -208,6 +208,10 @@ event player.join {
 }
 ```
 
+Permission broadcasts check each online player's `hasPermission`; the permission need
+not be registered by a plugin. The console is included. Paper's `BroadcastMessageEvent`
+still allows other plugins to cancel the broadcast or change its message and recipients.
+
 ## Formatting the chat
 
 `player.chat` handlers can change the message everyone sees (`event.message`) or cancel the

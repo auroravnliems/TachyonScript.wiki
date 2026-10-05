@@ -126,6 +126,14 @@ event block.place {
 * Cancelling an event that cannot be cancelled is a compile error
   (`Event 'player.join' cannot be cancelled.`).
 
+Cancellation is mutable. In ordinary inventories and other plugins' GUIs,
+`event.uncancel()` and `event.cancelled = false` can undo another listener's cancellation.
+
+`Menu(...)` views have a separate dispatch contract: generic `player.inventoryClick`
+and `player.inventoryDrag` are not delivered anywhere in that view, including the bottom
+inventory and outside clicks, at any priority or taking policy. Handle menu buttons through
+[`MenuClick`](Menus#the-click). Inventory open/close events keep their usual behavior.
+
 ## Order of handlers
 
 Handlers run by **priority**, from `LOWEST` to `MONITOR`, like the listeners of Java plugins.
@@ -274,8 +282,8 @@ each event object are in the [API reference](API-Reference). Addons can add more
 | `player.armorChange` | `player: Player`, `slot: EquipmentSlot`, `oldItem: ItemStack`, `newItem: ItemStack` |  | A player's armor changes. |
 | `player.launchProjectile` | `player: Player`, `projectile: Projectile`, `item: ItemStack` | yes | A player throws or shoots something with an item (snowball, ender pearl, trident, ...). |
 | `player.signChange` | `player: Player`, `block: Block`, `lines: List<Component>` | yes | A player writes on a sign. |
-| `player.inventoryClick` | `player: Player`, `slot: int`, `rawSlot: int`, `click: ClickType`, `item: ItemStack?`, `cursor: ItemStack?`, `inventory: Inventory?`, `topInventory: Inventory` | yes | A player clicks a slot of an open inventory (menus made with Menu handle their own clicks). |
-| `player.inventoryDrag` | `player: Player`, `slots: List<int>`, `inventory: Inventory` | yes | A player drags items over several slots. |
+| `player.inventoryClick` | `player: Player`, `slot: int`, `rawSlot: int`, `click: ClickType`, `item: ItemStack?`, `cursor: ItemStack?`, `inventory: Inventory?`, `topInventory: Inventory` | yes | A player clicks an inventory; excluded from the whole view when its top inventory belongs to a Menu. |
+| `player.inventoryDrag` | `player: Player`, `slots: List<int>`, `inventory: Inventory` | yes | A player drags items over slots; excluded from the whole view when its top inventory belongs to a Menu. |
 | `player.inventoryOpen` | `player: Player`, `inventory: Inventory` | yes | A player opens an inventory. |
 | `player.inventoryClose` | `player: Player`, `inventory: Inventory` |  | A player closes an inventory. |
 | `player.shear` | `player: Player`, `entity: Entity` | yes | A player shears an entity (sheep, mooshroom, ...). |

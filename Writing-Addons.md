@@ -14,7 +14,7 @@ messages, and calls them directly, without reflection.
 // build.gradle.kts of your plugin
 dependencies {
     compileOnly("io.papermc.paper:paper-api:1.21.11-R0.1-SNAPSHOT")
-    compileOnly(files("libs/TachyonScript-0.2.0.jar"))
+    compileOnly(files("libs/TachyonScript-0.5.1-SNAPSHOT.jar"))
 }
 ```
 
@@ -29,12 +29,15 @@ plugin the chance to register addons in `onEnable`.
 
 ## 2. Declare and implement
 
+Choose names that do not already belong to the standard library: `player.toggleSneak`
+is built in since 0.2, so this addon adds `coins.sneak`.
+
 Everything an addon adds is two things:
 
 * a **declaration** — the name, the types and the documentation: what the compiler sees;
 * a **binding** — the Java code that runs.
 
-This addon adds a `coins` property to players, a `pay` method, and a `player.sneak` event backed
+This addon adds a `coins` property to players, a `pay` method, and a `coins.sneak` event backed
 by Bukkit's `PlayerToggleSneakEvent`:
 
 ```java
@@ -75,12 +78,12 @@ public final class CoinsAddon implements TachyonAddon {
             .doc("Gives coins to another player; false if the player has too few.")
             .build();
 
-    static final ClassType SNEAK_EVENT = ClassType.builder("PlayerSneakEvent")
+    static final ClassType SNEAK_EVENT = ClassType.builder("CoinsSneakEvent")
             .supertypes(MinecraftTypes.CANCELLABLE)
             .doc("A player started or stopped sneaking.")
             .build();
 
-    static final EventDeclaration PLAYER_SNEAK = EventDeclaration.builder("player.sneak", SNEAK_EVENT)
+    static final EventDeclaration PLAYER_SNEAK = EventDeclaration.builder("coins.sneak", SNEAK_EVENT)
             .variable("player", MinecraftTypes.PLAYER, "The player.")
             .variable("sneaking", Types.BOOL, "Whether the player is now sneaking.")
             .cancellable()
@@ -176,13 +179,13 @@ public final class CoinsPlugin extends JavaPlugin {
 After the server starts, the console lists the addon:
 
 ```text
-[TachyonScript] TachyonScript 0.2.0 (language level 2, interpreter backend) on Paper 1.21.11; addons: Coins
+[TachyonScript] TachyonScript 0.5.1-SNAPSHOT (language level 2, interpreter backend) on Paper 1.21.11; addons: Coins
 ```
 
 Scripts can now use it, and `/tys version` lists it:
 
 ```text
-event player.sneak {
+event coins.sneak {
     if sneaking {
         player.coins += 1
         player.send("<gold>+1 coin ({player.coins} total)")

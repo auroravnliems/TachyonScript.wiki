@@ -219,12 +219,17 @@ clicks and runs a function per slot.
 
 | Event | When |
 |-------|------|
-| `player.inventoryClick` | a player clicks a slot (not in menus, which handle their own clicks) |
-| `player.inventoryDrag` | a player drags items over slots |
+| `player.inventoryClick` | a player clicks a slot; not delivered anywhere in a Menu view |
+| `player.inventoryDrag` | a player drags items over slots; not delivered anywhere in a Menu view |
 | `player.inventoryOpen`, `player.inventoryClose` | a player opens / closes an inventory |
 | `player.craft`, `player.enchant` | crafting and enchanting results |
 | `furnace.smelt`, `furnace.burn`, `inventory.moveItem` | furnaces and hoppers |
 | `player.drop`, `entity.pickup` | dropping and picking up items |
+
+For `Menu(...)`, this exclusion includes the bottom inventory and outside clicks,
+at every priority and with either `allowTaking` value. Use [MenuClick](Menus#the-click)
+for menu buttons. Ordinary inventories and external GUIs retain `cancel()`, `uncancel()`
+and writable `cancelled`; a generic handler can deliberately undo another plugin's cancel.
 
 ```tys
 event player.inventoryClick {
@@ -259,6 +264,11 @@ command backpack {
 ```
 
 ## Next
+
+The in-memory test platform records both Player.give overloads per receiver,
+including material, amount and name. Basic item/menu scenarios can run, but
+inventory stacking, full-inventory drops and world physics require a Paper copy
+and a client. A successful compiler check alone does not verify those behaviours.
 
 * [Menus](Menus) — inventories with buttons
 * [Custom data tags](Custom-Data-Tags) — recognising your own items

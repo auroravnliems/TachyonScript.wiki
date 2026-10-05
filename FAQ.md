@@ -14,14 +14,38 @@ Both plugins can be installed at the same time while you migrate.
 
 ### Do I have to restart the server after changing a script?
 
-No. Save the file and run `/tys reload`. Only changed files are compiled, and a script with
-errors keeps its previous working version. Restart only after changing `config.yml` or updating
-the plugin.
+No. Use `/tys reload <file>` to apply that file and necessary importers from their active
+sources, or `/tys reload` for all directory changes. Failed targeted groups roll back together.
+General configuration edits and plugin JAR updates need a restart; slow-warning settings
+and security settings have dedicated live commands in [Configuration](Configuration).
 
 ### How do I disable a script without deleting it?
 
-Rename it so the name starts with `-` (`-shop.tys`) and run `/tys reload`. The same works for
-folders (`-old/`).
+Use `/tys disable shop.tys` to stop it and its importers immediately, or `/tys disable all`
+for a global stop. It skips unload hooks and persists across reloads/restarts. After repair,
+use `/tys enable shop.tys` and enable stopped importers separately, or `enable all`.
+Renaming a file/folder to start with `-` still excludes it on a normal reload, which runs
+the normal unload path. See [Admin commands](Admin-Commands#tys-disable-and-tys-enable).
+
+### Why did a script compile but fail security activation?
+
+Compilation checks types and syntax; security review checks the compiled graph before it
+can run. Inspect the incident with `/tys security inspect <incident>`, repair and review its
+source/dependency context, then explicitly approve and restore it when appropriate.
+`/tys enable` alone does not clear quarantine. See [Security](Security).
+
+### Why do generic inventory handlers not run in my menu?
+
+The whole `Menu(...)` view belongs to its menu callbacks. Generic click/drag events are
+excluded from top slots, bottom inventory and outside clicks, even with `allowTaking = true`.
+Use `MenuClick` for buttons. This restriction does not apply to ordinary inventories or
+other plugins' GUIs. See [Menus](Menus#the-click).
+
+### How do I turn slow script warnings on or off?
+
+They are off by default. `/tys performance 50` enables tick-thread warnings at 50 ms;
+`/tys performance off` disables them. Both save the setting. `/tys profile` can measure
+execution independently, including async work.
 
 ### Where are my saved variables?
 
@@ -104,15 +128,16 @@ the server in ways that break it. To give scripts access to your plugin, write a
 ### Is it faster than Skript?
 
 TachyonScript compiles scripts and resolves names, types, constants and message formats when they
-load, so none of that happens while the server runs; a small handler takes about 44 ns and a
-message with values about 0.26 µs. There is no published head-to-head benchmark against Skript
-yet; the measured numbers and how to reproduce them are on
+load, so that work is not repeated on each execution. Historical benchmarks measured a small
+handler at about 44 ns and a message with values at about 0.26 µs; these are not fresh
+0.5.1 measurements or a published head-to-head comparison with Skript. The setup is on
 [Performance and Folia](Performance-and-Folia).
 
 ### Does it work on Folia?
 
-Yes, the same scripts run on Paper and Folia. Sidebars are the only feature Folia cannot provide
-(it has no scoreboards). See [Performance and Folia](Performance-and-Folia#folia).
+The plugin has Folia integration, with region ownership rules and restrictions on sidebars,
+world creation and cross-region entity creation. The 0.5.1 GUI update was tested live on Paper;
+Folia was not tested live in that update. See [Performance and Folia](Performance-and-Folia#folia).
 
 ### Is there syntax highlighting or autocompletion for editors?
 

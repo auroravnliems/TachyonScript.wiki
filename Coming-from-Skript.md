@@ -1,17 +1,34 @@
 # Coming from Skript
 
-TachyonScript does what Skript does — events, commands, variables, GUIs, timers, databases —
-with a syntax closer to Java, Kotlin or JavaScript, and without addons. The big differences:
+TachyonScript covers common server scripting tasks — events, commands, variables, GUIs,
+timers and databases — with its own compiler and runtime and syntax closer to Java,
+Kotlin or JavaScript. This guide maps concepts, not every Skript feature. The big differences:
 
 * **Scripts are checked when they load.** Typos, wrong types, missing arguments and unchecked
   `null` values are errors with the exact line and a suggestion — before anything runs. A script
   with errors never replaces one that works.
 * **Values have types.** A variable holds an `int`, a `Player`, a `List<ItemStack>`... The
   compiler knows what each value can do, and suggests members.
-* **It is fast.** Scripts are compiled; a small event handler runs in about 44 nanoseconds and
-  messages are pre-parsed.
+* **Work is resolved at load time.** Scripts compile to register code and messages are
+  pre-parsed; see [Performance and Folia](Performance-and-Folia) for measurement limits.
 * **Everything is built in.** GUIs, databases, boss bars, sidebars, holograms, web requests,
   JSON, files, custom item data, Vault and PlaceholderAPI need no addon.
+
+## Migration scope
+
+The 0.5.1 source audit records decisions for 29 of 941 Skript classes, with 912 still
+unreviewed. Of those reviewed, 12 are implemented, 6 adapted, 6 already covered, 1 partial
+and 4 missing. This is not a claim of full language or API parity.
+
+This update adds statistics, transient metadata, typed block states, sign sides, display
+transforms and bounding boxes. Loot/AnvilView APIs and offline statistics remain gaps.
+Consult the [API reference](API-Reference) for exact signatures; TachyonScript does not
+execute `.sk` files or replace its engine with Skript's.
+
+Metadata is shared temporary TachyonScript data, cleaned up when the latest writer stops;
+it is not Bukkit/Skript metadata or saved data. Menu clicks use `MenuClick`; generic
+inventory click/drag events do not run anywhere inside a Menu view. See
+[Custom data tags](Custom-Data-Tags#temporary-metadata) and [Menus](Menus).
 
 ## Side by side
 

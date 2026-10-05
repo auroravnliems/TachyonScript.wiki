@@ -134,6 +134,11 @@ messages (they can all be changed in [`config.yml`](Configuration#commandsmessag
 The usage line is generated from the parameters: `<name>` for required ones, `[name]` for
 optional ones, `name...` for the rest of the line. `@usage("...")` replaces it.
 
+On Paper, a root command hidden by its permission may instead produce
+`Unknown or incomplete command`, because Minecraft rejects it before TachyonScript
+handles it. `@permissionMessage` and `commands.messages.no-permission` do not replace
+that server message. Test the command with an authorized sender too.
+
 ## Annotations
 
 Annotations are written on the lines before `command`:
