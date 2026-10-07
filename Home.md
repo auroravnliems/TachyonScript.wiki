@@ -1,6 +1,6 @@
 # TachyonScript
 
-This wiki documents **0.5.1-SNAPSHOT**, language level 2 and IR format 2, built for
+This wiki documents **0.7.0-SNAPSHOT**, language level 2 and IR format 2, built for
 Paper 1.21.11 with Java 21. See the [release notes](Release-Notes) for this update.
 
 **TachyonScript** is a scripting language for Paper and Folia Minecraft servers.
@@ -33,25 +33,34 @@ command daily {
   more than 900 functions and properties and 111 events, without addons.
 * **Checked before it runs.** Typos, wrong types and missing arguments are compile
   errors with suggestions, not surprises at 3 a.m.
-* **Compiled once.** Scripts run as compact register code in TachyonScript's own engine;
-  a message with values is sent without parsing MiniMessage again.
+* **Compiled once.** Scripts run as compact register code in TachyonScript's own engine,
+  or, with the optional bytecode backend, as JVM code that HotSpot compiles; a message
+  with values is sent without parsing MiniMessage again.
 * **Safe.** Values in messages are plain text (no formatting injection), SQL can only be
   written in the script (no SQL injection), and runaway loops are stopped.
 * **Controlled updates.** `/tys reload <file>` applies only that file and the necessary
   importers. `/tys disable` stops scripts immediately and remembers the stop across restarts.
 * **Review before activation.** Deterministic [security checks](Security) run before scripts
-  activate. Optional AI review and Discord alerts are off by default.
+  activate. Optional AI review and Discord alerts are off by default. A damaged security
+  folder is repaired at startup, and quarantines stay in force.
 * **Paper and Folia integration.** See the threading rules and limits in
-  [Performance and Folia](Performance-and-Folia); this update was tested live on Paper.
+  [Performance and Folia](Performance-and-Folia); this update was tested live on Paper and
+  Folia with both execution backends.
 
 ## New in this update
 
-* [Menus](Menus) own all clicks and drags in their view, including the bottom inventory.
-* [Admin commands](Admin-Commands) cover selective reload, emergency disable/enable and
-  opt-in slow execution warnings.
-* The [API reference](API-Reference) includes statistics, temporary metadata, typed block
-  states, both sign sides, display transforms, quaternions, brightness and bounding boxes.
-  It contains 111 events, 239 global entries and 780 members across 187 type sections.
+* A damaged `plugins/TachyonScript/security/` folder no longer stops the plugin. 0.5.1 and
+  0.6.0 could refuse to start with `Security audit integrity check failed; activation
+  blocked` after the server stopped during a background AI review; 0.7.0 repairs such a
+  folder on its first start and keeps every quarantine. See
+  [Security](Security#audit-and-recovery).
+* An optional [bytecode backend](Performance-and-Folia#bytecode-backend)
+  (`runtime.backend: bytecode`) runs loops about 11 times and script calls about 3 times
+  faster than the interpreter, which stays the default.
+* `tys dump bytecode <file>` shows the generated JVM classes
+  ([command-line tool](Admin-Commands#checking-scripts-without-a-server)).
+* The [API reference](API-Reference) is unchanged: 111 events, 239 global entries and 780
+  members across 187 type sections. Earlier changes are in the [release notes](Release-Notes).
 
 ## Start here
 

@@ -41,7 +41,11 @@ performance:
   slow-execution-warning-ms: 50
 
 runtime:
-  # Execution backend. Only 'interpreter' exists yet; the bytecode backend is planned.
+  # How scripts execute (restart to change):
+  #   interpreter - the reference implementation; fast to load, the default
+  #   bytecode    - functions are translated to JVM bytecode for HotSpot to compile; faster
+  #                 loops and calls, slower loading. Functions too large for HotSpot to
+  #                 compile stay interpreted, with a warning in the console.
   backend: interpreter
 
 storage:
@@ -108,7 +112,16 @@ security:
   native-capabilities: {} # Resolved native declaration ID -> capability for addons.
   ai:
     enabled: false # Enable after configuring an endpoint, model and secret.
-    required: true # When enabled, failures keep new/modified revisions pending.
+    # AI outages warn by default; deterministic security enforcement remains active.
+    # Set keep-pending to explicitly hold new/modified revisions when AI is unavailable.
+    # Replaces legacy required (including required: true in older configurations).
+    failure-policy: warn
+    # background: loading never waits for the AI. A new or changed script keeps running its
+    # previous version (a new script waits) until its review is done, then activates by itself.
+    # Reviews are stored in security/ai-reviews.json, so unchanged scripts are never sent again.
+    # blocking: every load waits for the reviews of the scripts it changes.
+    review-mode: background
+    max-concurrent-reviews: 2 # Reviews sent to the provider at the same time (1-8).
     endpoint: "" # Full Qwen-compatible chat/completions URL; no endpoint/model is hard-coded.
     model: ""
     api-key: "${QWEN_API_KEY}"
@@ -182,7 +195,7 @@ It helps find handlers worth optimising; `/tys profile` measures all of them (se
 
 | Option | Default | Meaning |
 |--------|---------|---------|
-| `backend` | `interpreter` | How scripts are executed. Only `interpreter` exists today; a bytecode backend is planned. Other values fall back to `interpreter` with a warning. |
+| `backend` | `interpreter` | How scripts are executed; restart to change. `interpreter` is the reference and loads fastest. `bytecode` turns every function into a JVM class that HotSpot compiles: loops about 11 times and calls about 3 times faster, loading slower (about 150–270 ms for 32 scripts). A function too large for HotSpot to compile stays interpreted, with a console warning naming it. Other values fall back to `interpreter` with a warning. See [Performance and Folia](Performance-and-Folia#bytecode-backend). |
 
 ## storage
 
@@ -291,6 +304,18 @@ quarantined even when it compiles. Settings and operator recovery are explained 
 [Security](Security). `/tys security reload` applies this section and rescans sources.
 Turning the scanner off does not release existing quarantines.
 
+The 0.5.1 security hotfix uses `security.ai.failure-policy: warn`, including for old
+configurations containing `required: true`. Choose `keep-pending` explicitly for a
+mandatory AI gate. Provider failures are aggregated and throttled; deterministic
+denials remain effective in either mode.
+
+Since 0.6.0, `security.ai.review-mode: background` (the default) keeps loading fast: a
+reload returns at once, a changed script keeps its previous version until its AI review
+finishes and then activates by itself, and finished reviews are stored in
+`security/ai-reviews.json` so unchanged scripts are not sent again after a restart.
+`blocking` makes every load wait for its reviews, as before. `max-concurrent-reviews`
+(1-8, default 2) limits parallel provider requests.
+
 ## Files and folders
 
 | Path | Content |
@@ -302,7 +327,7 @@ Turning the scanner off does not release existing quarantines.
 | `files/` | files scripts read and write with `files.*` |
 | `logs/` | reports of internal compiler errors (`compiler-error-*.log`) |
 | `disabled-scripts.properties` | persistent operator stops created by `/tys disable` |
-| `security/` | security audit, preserved source/report snapshots and delivery state |
+| `security/` | security audit (`audit.jsonl`), per-incident reports and source snapshots, stored AI reviews (`ai-reviews.json`) and Discord delivery state; a damaged journal is kept as `audit-damaged-*.jsonl` (see [Security](Security#audit-and-recovery)) |
 
 ## Next
 

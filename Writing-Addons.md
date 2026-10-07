@@ -14,7 +14,7 @@ messages, and calls them directly, without reflection.
 // build.gradle.kts of your plugin
 dependencies {
     compileOnly("io.papermc.paper:paper-api:1.21.11-R0.1-SNAPSHOT")
-    compileOnly(files("libs/TachyonScript-0.5.1-SNAPSHOT.jar"))
+    compileOnly(files("libs/TachyonScript-0.7.0-SNAPSHOT.jar"))
 }
 ```
 
@@ -179,7 +179,7 @@ public final class CoinsPlugin extends JavaPlugin {
 After the server starts, the console lists the addon:
 
 ```text
-[TachyonScript] TachyonScript 0.5.1-SNAPSHOT (language level 2, interpreter backend) on Paper 1.21.11; addons: Coins
+[TachyonScript] TachyonScript 0.7.0-SNAPSHOT (language level 2, interpreter backend) on Paper 1.21.11; addons: Coins
 ```
 
 Scripts can now use it, and `/tys version` lists it:

@@ -209,10 +209,14 @@ Prints the compiled form of a script to the console — for curiosity, or for bu
 /tys dump shop code     the interpreter's instructions
 ```
 
+The [command-line tool](#checking-scripts-without-a-server) prints the other stages as well,
+including `passes` (the IR after every optimization step) and `bytecode` (the JVM classes
+of the bytecode backend).
+
 ## /tys version
 
 ```text
-TachyonScript 0.5.1-SNAPSHOT
+TachyonScript 0.7.0-SNAPSHOT
   Language level: 2
   IR format: 2
   Backend: interpreter
@@ -222,7 +226,8 @@ TachyonScript 0.5.1-SNAPSHOT
   Addons: none
 ```
 
-Include it in bug reports.
+`Backend` is the configured `runtime.backend` (`interpreter` or `bytecode`); on Folia the
+server line ends with `(regionized multithreading)`. Include the output in bug reports.
 
 ## Checking scripts without a server
 
@@ -244,7 +249,9 @@ A folder is checked like the plugin's scripts folder, so scripts can import each
 given on its own is checked alone (an `import` of another file then fails, and `tys` says so).
 `tys check` exits with status 1 when a script has errors, so a CI pipeline can refuse broken
 scripts before they reach the server. Other commands: `tys dump tokens|ast|bound|ir|code <file>`
-(compiler stages), `tys docs` (the [API reference](API-Reference) as Markdown), `tys version`.
+(compiler stages), `tys dump passes <file>` (the IR after every optimization step),
+`tys dump bytecode <file>` (the JVM classes that `runtime.backend: bytecode` would define),
+`tys docs` (the [API reference](API-Reference) as Markdown) and `tys version`.
 
 ## Next
 

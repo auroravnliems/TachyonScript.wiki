@@ -1,6 +1,6 @@
 # Script security
 
-TachyonScript 0.5.1-SNAPSHOT reviews compiled sources **before activation**: before
+TachyonScript 0.7.0-SNAPSHOT reviews compiled sources **before activation**: before
 initializers, load hooks, commands, handlers, placeholders or tasks can run. The default
 deterministic scanner uses the bound module graph, including imports and active dependencies.
 Source and dependency hashes are checked again before activation.
@@ -16,7 +16,7 @@ a proof that its game logic, permissions or economy are correct. Use the
 |--------|---------|
 | Allow / warn | The revision can activate; warnings remain available for review. |
 | Quarantine / disable | Execution is revoked, including dependent scripts and old callbacks. The source and report are preserved. |
-| Pending | The review could not finish, for example because a required provider failed or the scanner exhausted its budget. The revision cannot activate. |
+| Pending | The deterministic scanner exhausted its budget, or AI failed with an explicit `failure-policy: keep-pending`. The revision cannot activate. |
 
 Concrete deterministic critical findings can quarantine automatically. AI critical findings
 also need valid identities, hashes, compiler locations, compatible capabilities and concrete
@@ -36,7 +36,7 @@ by default; it can be granted to a non-OP administrator.
 
 | Command | Behavior |
 |---------|----------|
-| `/tys security status` | Shows policy, provider, blocked scripts and delivery backlog. |
+| `/tys security status` | Shows policy, provider, AI reviews running and stored, blocked scripts, delivery backlog and any audit recovery since the start. |
 | `/tys security incidents` | Lists recent incident IDs. |
 | `/tys security inspect <incident>` | Shows source locations, redacted context, data flows, hashes, decisions and explanations. |
 | `/tys security scan <path.tys>` | Reviews the graph containing this script; does not activate allowed disk edits. |
@@ -76,8 +76,10 @@ The complete default YAML is in [Configuration](Configuration#the-whole-file).
 | `security.allowed-network-hosts` | `[]`; exact administrator-owned host exceptions |
 | `security.native-capabilities` | `{}`; resolved native declaration IDs mapped to addon capabilities |
 | `security.ai.enabled` | `false`; requires an endpoint, model and server-owned secret when enabled |
-| `security.ai.required` | `true`; when AI is enabled, failures leave revisions pending |
+| `security.ai.failure-policy` | `warn`; AI outages retain deterministic decisions. `keep-pending` explicitly requires a completed AI review. |
 | `security.ai.max-output-tokens` | `4096`; requested output budget, not permission to accept truncated JSON |
+| `security.ai.review-mode` | `background`; loads never wait for the provider (a changed script keeps its previous version until reviewed). `blocking` waits, as before 0.6.0. |
+| `security.ai.max-concurrent-reviews` | `2`; parallel provider requests (1-8) |
 | `security.discord.enabled` | `false`; enables delivery to a configured webhook |
 
 For optional Qwen-compatible review, configure the endpoint and model for the server's
@@ -86,9 +88,48 @@ account and supply `QWEN_API_KEY` in the server process environment. Discord use
 in server-owned configuration/environment, outside scripts. Missing enabled credentials or
 invalid configuration fails closed; an incomplete required review cannot approve code.
 
+The 0.5.1 security hotfix replaces the legacy `security.ai.required` setting. Even an
+existing `required: true` now uses `warn` unless `failure-policy: keep-pending` is set
+explicitly; startup explains this migration. Existing quarantines and deterministic
+critical findings still block execution. `WARN` allows activation.
+
+After a provider failure, requests pause for 60 seconds across scripts. One aggregate
+incident describes the cause and affected count; repeated outage alerts are limited to
+once per five minutes. Authentication, credit, rate-limit and invalid-response failures
+have safe explanations without response bodies or credentials. `scanall` respects the
+cooldown; `security reload` resets it after configuration changes. A service outage is
+not evidence of a script vulnerability.
+
+Ordinary scheduling from an event no longer warns by itself. Deferred menu/HTTP
+callbacks do not inherit the loop that registered them; scheduling inside their own
+loops, recursive scheduling and runtime task quotas remain checked. Compiler-established
+command permissions also prevent AI from escalating guarded command use to an automatic
+quarantine without respecting that boundary. Full findings remain available in `inspect`;
+console warnings show a compact summary.
+
 The reviewer receives normalized compiler information and redacted local context. It cannot
 execute commands or access Bukkit or the filesystem. Only evidence tied to the registered
 source and compiler nodes can affect policy. Network requests run away from tick threads.
+
+### Background reviews (0.6.0)
+
+With `review-mode: background`, `/tys reload` and server start never wait for the AI.
+A new or changed revision that needs a review is held back while its previous version,
+if any, keeps running; scripts importing it wait with it. When the review finishes,
+TachyonScript applies it by itself (the console logs a normal reload summary): an
+approved revision activates, a denied one is quarantined. `/tys security status` shows
+the reviews running, the reviews stored and the scripts waiting to activate.
+
+Finished reviews are stored in `security/ai-reviews.json` by exact input (source and
+dependency hashes, compiler evidence, provider, model and prompt). An unchanged script
+is never sent again, including after a restart, and its decision is recomputed with the
+current thresholds. Deleting the file only causes reviews to be repeated.
+
+The request contains every action, capability, loop, import, untrusted source, tainted or
+secret argument and compiler-proven danger. Pure computations and property reads without
+untrusted data are only counted; code shared by several handlers is sent once with all
+of them. Requests are about five times smaller than in 0.5.1, so reviews are faster and
+cheaper. Scripts with nothing to review never contact the provider.
 
 ## File and network boundaries
 
@@ -106,7 +147,25 @@ supported. See [Files, web and JSON](Files-Web-and-JSON) for the script API.
 `plugins/TachyonScript/security/` stores the hash-chained `audit.jsonl`, per-incident reports
 and exact source snapshots. Reports are redacted; source archives retain the original code
 and need the same access restrictions as the scripts. Quarantine does not delete or rename
-the original file. Corrupt audit state blocks startup instead of silently losing revocations.
+the original file.
+
+A damaged journal never stops TachyonScript, and never loses a quarantine. If a record no
+longer verifies (edited, removed, cut off, or the journal replaced by another copy), the
+console logs a SEVERE line starting with `Security journal damaged:` once, and
+`/tys security status` repeats it. The damaged journal is kept as
+`security/audit-damaged-<UTC time>.jsonl`; the journal is rebuilt from the records before
+the damage and the per-incident reports. Quarantines and disables stay in force (one found
+only in the damaged part is kept too); approvals and restores count only with their report.
+An unreadable report (a write cut off by a crash) is renamed `*.report.json.unreadable`.
+Nothing else has to be done; review `/tys security incidents`. Do not edit, delete or
+upload over this folder while the server runs: a journal replaced underneath the server is
+detected and recovered before the next incident is added, but the copy you uploaded is
+then kept only as evidence.
+
+Before 0.7.0, stopping the server while a background review was being applied could leave
+this folder damaged, after which the plugin refused to start with `Security audit
+integrity check failed; activation blocked` or `Invalid incomplete security report`.
+Installing 0.7.0 repairs such a folder on its first start.
 
 When enabled, Discord delivery uses a durable outbox and retries unconfirmed messages.
 Unavailable delivery does not delay revocation. A retry may produce a duplicate after an

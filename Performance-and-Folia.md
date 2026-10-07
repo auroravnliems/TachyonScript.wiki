@@ -14,11 +14,13 @@ left to figure out while the server runs:
   {amount}"` is parsed as MiniMessage once; sending it only fills in the values.
 * **No allocation per call.** The interpreter reuses its frames; a handler that does not create
   objects does not create garbage.
+* **Optional machine code.** With `runtime.backend: bytecode`, every script function becomes a
+  JVM class that HotSpot compiles like plugin code; see [Bytecode backend](#bytecode-backend).
 * **Unused events cost nothing.** The server only listens to an event while a loaded script
   handles it.
 
-Historical measurements with JMH on a shared 4-vCPU cloud VM (not a new benchmark of
-0.5.1-SNAPSHOT; lower is better). The full setup and results
+Historical measurements with JMH on a shared 4-vCPU cloud VM (not re-measured for
+0.7.0-SNAPSHOT; lower is better). The full setup and results
 are in the repository's [benchmarks](https://github.com/auroravnliems/TachyonScript/blob/main/docs/benchmarks.md):
 
 | Operation | Time |
@@ -34,8 +36,54 @@ about 0.1 ms of CPU time per second at this cost.
 
 The interpreter is slower than Java compiled by the JIT for tight arithmetic loops (20–80×)
 and a call between script functions costs about 27 ns. Typical scripts spend their time in the
-server (moving entities, changing blocks, sending packets), where this does not matter. A
-bytecode backend that closes the gap is planned.
+server (moving entities, changing blocks, sending packets), where this does not matter. The
+opt-in bytecode backend closes most of the gap (below).
+
+## Bytecode backend
+
+`runtime.backend: bytecode` (in `config.yml`, restart to change) turns every script function
+into a JVM class that HotSpot compiles to machine code. Scripts behave exactly the same:
+errors, `try`/`catch`, the execution-time watchdog and security revocation work as in the
+interpreter, and error messages keep their `.tys` lines. Measured on the same machine:
+
+| Workload | interpreter | bytecode |
+|---|---|---|
+| Integer loop, 1,000 iterations | 30.1 µs | 2.75 µs |
+| Double loop, 1,000 iterations | 29.8 µs | 2.77 µs |
+| Recursive fib(20) | 815 µs | 292 µs |
+| One event handler | 74 ns | 45 ns |
+
+Loading is slower: generating the classes for 32 real server scripts (371 functions) adds
+about 150–270 ms to a full load; `/tys reload <file>` only generates that file's functions.
+HotSpot does not compile a method above 8,000 bytes of bytecode, so such a function stays
+interpreted and the console names it. The interpreter stays the default until the bytecode
+backend has run on more servers; scripts that mostly call the server see little difference.
+
+## Compiler optimization in 0.6.0
+
+The IR pipeline propagates copies/constants inside a block, folds primitive
+operations and branches, removes dead local stores with exception-aware liveness,
+threads forwarding jumps and removes unreachable blocks. Unused registers do not
+consume frame slots. Calls, host equality/string conversion, runtime errors,
+globals and watchdog back edges remain observable.
+
+```sh
+tys dump ir script.tys --no-optimize
+tys dump passes script.tys --disable-pass=dead-code
+tys check scripts --disable-pass=constant-propagation
+```
+
+The compiler tests compare all passes, each pass alone and each pass disabled,
+plus seeded programs with Java oracles and stateful engine scenarios. This is not
+a proof for every possible addon/program. Global propagation, CSE, live-range slot
+reuse and superinstructions remain planned.
+
+JMH on 2026-10-06 (i3-10105F, Microsoft JDK 21.0.12.1, two forks, 3 × 1 s warmup,
+5 × 1 s measurement per fork) measured integer loops at 50.67/52.61 µs and double
+loops at 53.66/50.30 µs with optimization off/on. Confidence intervals overlap;
+there is no established speedup. The compile workload averaged 1.91/3.24 ms.
+The repository [benchmark report](https://github.com/auroravnliems/TachyonScript/blob/main/docs/benchmarks.md)
+includes error estimates and raw results.
 
 ## Writing fast scripts
 
@@ -104,22 +152,27 @@ undo completed changes. See [Admin commands](Admin-Commands#tys-disable-and-tys-
 is divided into regions, and each region runs on its own thread at the same time as the others.
 Plugins must not touch an entity or a block from a thread that does not own it.
 
-TachyonScript declares `folia-supported: true`. Follow the ownership rules and limitations
-below when running scripts on Folia. The 0.5.1 GUI update was tested live on Paper 1.21.11;
-it was not tested live on Folia in that update. The integration provides:
+TachyonScript declares `folia-supported: true`. The 0.7.0 core probe passed 32 checks
+on Folia 1.21.11 build 14 and 28 on Paper build 132, with each backend, including two-region ownership,
+teleport, timers, reload/rollback, watchdog and SQLite shutdown. A Paper/Folia CI
+matrix has been added; its remote run is still pending. Player clients/menus,
+external integrations and sustained load need separate Folia coverage. See
+[the evidence and reproduction guide](https://github.com/auroravnliems/TachyonScript/blob/main/docs/integration.md).
+The integration provides:
 
 * **Event handlers run on the thread that fired the event** — the region of the player or block.
   Handlers for different areas of the world run in parallel.
 * **Writes are routed to their owner.** When a handler changes something another region owns —
   the health of a player far away, a block in another region — the change is handed to the
-  owning thread and applied on its next tick. Reading is always allowed.
+  owning thread and applied on its next tick. Ownership-sensitive reads must run
+  on the owner; cross-region reads are not a synchronization mechanism.
 * **Script variables, lists and maps are thread-safe.** `count += 1`, `player.coins -= 5` and
   `map[key] += 1` are atomic; loops iterate over snapshots.
 * **Timers follow what they belong to.** `after ... for player { }` and `every ... for entity { }`
   run on the thread that owns the player or entity, wherever it moves. Top-level `every`/`at`
   tasks, `sync { }` blocks and database/web callbacks use the global region thread.
   Menu click callbacks run on the clicking player's thread.
-* **Menus, boss bars, titles and messages** work everywhere.
+* **Menus, boss bars, titles and messages** use the same API; live Folia client coverage remains incomplete.
 
 A few things behave differently on Folia:
 
@@ -128,9 +181,12 @@ A few things behave differently on Folia:
 | Sidebars | not available (Folia has no scoreboards): `Sidebar(...)` is a runtime error |
 | `server.createWorld`, `server.unloadWorld` | not available while the server runs |
 | Creating entities (`spawn`, `dropItem`, `launchProjectile`) from another region's thread | a runtime error — run it with `after 1 tick for <entity> { }` or from an event of that region |
-| Reading a value right after changing it on an entity another region owns | returns the old value until the owner's next tick |
+| Ownership-sensitive read of another region's entity | a script error from a tick/global thread; an async caller waits for the owner |
 
-Everything else — commands, saved data, databases, placeholders, Vault — works the same.
+Deferred writes do not provide a completion barrier. Use an entity-owned block for
+related reads and writes. `sync` means the global thread on Folia, so it does not
+give ownership of every entity. Entity-to-entity teleport reads the target's
+location first; that read requires the target's owner too.
 
 ### Writing scripts that are good on both
 

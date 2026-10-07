@@ -34,6 +34,20 @@ can run. Inspect the incident with `/tys security inspect <incident>`, repair an
 source/dependency context, then explicitly approve and restore it when appropriate.
 `/tys enable` alone does not clear quarantine. See [Security](Security).
 
+### TachyonScript says "failed to start (... Security audit integrity check failed; activation blocked)"
+
+0.5.1 and 0.6.0 could damage `plugins/TachyonScript/security/` when the server stopped while
+a background AI review was being saved (most often after switching the AI reviewer off and
+on, each time with a restart). They then refused to start until the folder was repaired by
+hand: every `/tys` command answered with this message, or with
+`Invalid incomplete security report`.
+
+Install 0.7.0 or later and start the server; do not delete the folder. The first start keeps
+the damaged journal as `security/audit-damaged-<time>.jsonl`, rebuilds the journal from the
+per-incident reports and logs one line starting with `Security journal damaged:` (or
+`Set aside ... security report(s)`). Quarantined scripts stay quarantined; check them with
+`/tys security incidents`. See [Security](Security#audit-and-recovery).
+
 ### Why do generic inventory handlers not run in my menu?
 
 The whole `Menu(...)` view belongs to its menu callbacks. Generic click/drag events are
@@ -129,15 +143,18 @@ the server in ways that break it. To give scripts access to your plugin, write a
 
 TachyonScript compiles scripts and resolves names, types, constants and message formats when they
 load, so that work is not repeated on each execution. Historical benchmarks measured a small
-handler at about 44 ns and a message with values at about 0.26 µs; these are not fresh
-0.5.1 measurements or a published head-to-head comparison with Skript. The setup is on
+handler at about 44 ns and a message with values at about 0.26 µs; they are not a published
+head-to-head comparison with Skript. The optional bytecode backend runs script loops about
+11 times faster than the interpreter. The setup and numbers are on
 [Performance and Folia](Performance-and-Folia).
 
 ### Does it work on Folia?
 
 The plugin has Folia integration, with region ownership rules and restrictions on sidebars,
-world creation and cross-region entity creation. The 0.5.1 GUI update was tested live on Paper;
-Folia was not tested live in that update. See [Performance and Folia](Performance-and-Folia#folia).
+world creation and cross-region entity creation. The 0.7.0 core probe passed on live
+Folia and Paper 1.21.11 with both execution backends, including region ownership, teleport, reload and SQLite
+shutdown. Folia client menus, external integrations and load tests remain outside
+that probe. See [Performance and Folia](Performance-and-Folia#folia).
 
 ### Is there syntax highlighting or autocompletion for editors?
 
@@ -155,7 +172,9 @@ The messages of script commands are in `config.yml` (`commands.messages`). Scrip
 
 Replace the jar in `plugins/` and restart. Scripts written for the same language level (shown by
 `/tys version`) keep working; the [changelog](https://github.com/auroravnliems/TachyonScript/blob/main/CHANGELOG.md)
-lists what changed.
+lists what changed. Keep the `plugins/TachyonScript/` folder, including `security/`: 0.7.0
+repairs a security folder damaged by 0.5.1 or 0.6.0 on its first start. Do not upload a copy
+of that folder over a running server.
 
 ### How do I report a bug?
 
