@@ -101,15 +101,27 @@ commands:
 debug:
   # Include Java causes in runtime error reports and enable log.debug(...) output.
   enabled: false
+
+integrations:
+  # Optional plugins, installed separately; scripts compile and load without them (restart to change).
+  # Order in which content.* looks up an id without a provider, e.g. "ruby" instead of "nexo:ruby".
+  content-order: [nexo, oraxen, itemsadder, mythic]
+  # packets.* and virtual entities through PacketEvents, when it is installed.
+  packets: true
 # Security approval happens before linking and activation. Quarantine preserves immutable source snapshots.
 security:
   enabled: true
+  # The built-in reviewer: qwen (also accepted: openai-compatible). It works with any service that
+  # offers OpenAI-style chat/completions; ai.endpoint and ai.model choose the service and the model.
   provider: qwen
   max-source-nodes: 25000
   max-findings: 500
   max-pending-tasks: 1024
   allowed-network-hosts: [] # Exact, administrator-trusted exceptions, including private service hosts.
   native-capabilities: {} # Resolved native declaration ID -> capability for addons.
+  # Findings of these rules or categories never warn or block (e.g. [DYNAMIC_COMMAND, EVENT_SPAM]).
+  # `tys security <scripts folder>` shows each finding's rule before you upload.
+  ignored-rules: []
   ai:
     enabled: false # Enable after configuring an endpoint, model and secret.
     # AI outages warn by default; deterministic security enforcement remains active.
@@ -122,12 +134,17 @@ security:
     # blocking: every load waits for the reviews of the scripts it changes.
     review-mode: background
     max-concurrent-reviews: 2 # Reviews sent to the provider at the same time (1-8).
-    endpoint: "" # Full Qwen-compatible chat/completions URL; no endpoint/model is hard-coded.
+    endpoint: "" # Full chat/completions URL (Qwen, OpenRouter, Groq, ...); no endpoint/model is hard-coded.
     model: ""
     api-key: "${QWEN_API_KEY}"
     connect-timeout-ms: 5000
     read-timeout-ms: 15000
+    # Rate limits (HTTP 429): background reviews wait up to a minute as the provider asks; after a
+    # longer pause (an exhausted daily quota) the waiting reviews resume by themselves.
     max-retries: 2
+    # Larger scripts are split into requests of at most this size. Lower it for providers with a
+    # small tokens-per-minute limit (Groq free plan: 14336 with max-output-tokens 3072). A script
+    # that cannot fit gets deterministic checks only and an AI_SKIPPED incident.
     max-request-bytes: 1048576
     max-response-bytes: 262144
     max-review-parts: 32
@@ -296,6 +313,16 @@ commands:
 
 Turn it on while developing scripts or investigating a problem, and off on a live server.
 
+## integrations
+
+| Option | Default | Meaning |
+|--------|---------|---------|
+| `content-order` | `[nexo, oraxen, itemsadder, mythic]` | Order in which `content.*` looks up an id written without a plugin, such as `ruby` instead of `nexo:ruby`. |
+| `packets` | `true` | Enables `packets.*` and client-side entities when PacketEvents is installed. |
+
+These plugins are optional and installed separately; scripts compile and load without them.
+Changes take effect after a restart.
+
 ## security
 
 Deterministic checks are enabled by default; AI review and Discord delivery are disabled.
@@ -315,6 +342,15 @@ finishes and then activates by itself, and finished reviews are stored in
 `security/ai-reviews.json` so unchanged scripts are not sent again after a restart.
 `blocking` makes every load wait for its reviews, as before. `max-concurrent-reviews`
 (1-8, default 2) limits parallel provider requests.
+
+`security.provider` names TachyonScript's built-in reviewer (`qwen`; `openai-compatible` is
+accepted too), not the AI service. The service is whatever `security.ai.endpoint` points
+to (Qwen, OpenRouter, Groq or any other service with OpenAI-style chat completions) and
+`security.ai.model` picks the model; another provider name only logs a warning. For a
+service with a small tokens-per-minute limit, lower `max-request-bytes`: see
+[Security](Security#providers-with-small-limits). When a setting is invalid, the startup
+error names it and what it accepts, for example `Invalid security configuration:
+security.ai.max-request-bytes must be between 1024 and 4194304. Values withheld.`
 
 ## Files and folders
 

@@ -15,8 +15,8 @@ Databases need nothing extra: Paper already contains the SQLite and MySQL driver
 
 ## Installing
 
-1. Use `TachyonScript-0.7.0-SNAPSHOT.jar` (or build it: `./gradlew build` in the
-   repository, then take `tachyon-plugin/build/libs/TachyonScript-0.7.0-SNAPSHOT.jar`).
+1. Use `TachyonScript-1.0.0.jar` (or build it: `./gradlew build` in the
+   repository, then take `tachyon-plugin/build/libs/TachyonScript-1.0.0.jar`).
    This is the packaged plugin; the individual module JARs are not server plugins.
 2. Put it into your server's `plugins/` folder.
 3. Start the server. TachyonScript creates:
@@ -49,7 +49,7 @@ reload succeeded. Optional AI and Discord settings start disabled.
 Run `/tys version` in the console or as an operator:
 
 ```text
-TachyonScript 0.7.0-SNAPSHOT
+TachyonScript 1.0.0
   Language level: 2
   IR format: 2
   Backend: interpreter

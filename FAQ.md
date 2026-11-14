@@ -48,6 +48,24 @@ per-incident reports and logs one line starting with `Security journal damaged:`
 `Set aside ... security report(s)`). Quarantined scripts stay quarantined; check them with
 `/tys security incidents`. See [Security](Security#audit-and-recovery).
 
+### TachyonScript says "failed to start" with "Invalid security configuration"
+
+A value in the `security:` section of `config.yml` is not accepted. The message names the
+setting and what it accepts, for example `security.ai.endpoint must be an https:// URL`;
+the value itself is never printed, because it may be a key. Fix that line and restart the
+server: until then every `/tys` command repeats the message. Builds before the 0.7.0 fix
+printed only `check provider, HTTPS endpoints, ...`; the most common cause was
+`security.provider` set to the name of the AI service or model (such as `gpt-oss`). Keep
+`provider: qwen`: the service is chosen by `security.ai.endpoint` and the model by
+`security.ai.model`.
+
+### Can the AI reviewer use Groq, OpenRouter or another service?
+
+Yes, any service with OpenAI-style chat completions: set `security.ai.endpoint`,
+`security.ai.model` and `security.ai.api-key`. Free plans have small limits; the
+[values for Groq's free plan](Security#providers-with-small-limits) were measured on a real
+server's scripts. The AI is optional: the built-in checks block dangerous code without it.
+
 ### Why do generic inventory handlers not run in my menu?
 
 The whole `Menu(...)` view belongs to its menu callbacks. Generic click/drag events are
@@ -156,10 +174,22 @@ Folia and Paper 1.21.11 with both execution backends, including region ownership
 shutdown. Folia client menus, external integrations and load tests remain outside
 that probe. See [Performance and Folia](Performance-and-Folia#folia).
 
+### Security warns about (or blocked) a script that does nothing dangerous
+
+Update to 0.8.0: earlier versions treated every value they could not prove constant as text
+a player typed, so commands a player runs as themselves, player names in `lp` commands, menu
+commands from JSON files or one `after` per loop element were reported. Run
+`tys security plugins/TachyonScript/scripts` on your computer to see each finding with its
+rule and line. A rule you never want to hear about again goes into `security.ignored-rules`
+(see [Security](Security#false-positives-and-ignored-rules)).
+
 ### Is there syntax highlighting or autocompletion for editors?
 
-Not yet — a language server is planned. Until then, a Kotlin or Swift highlighting mode reads
-well, and `tys check` checks scripts from the command line (see
+Yes, since 0.8.0: install the VS Code extension (`tachyonscript-<version>.vsix`, *Extensions →
+… → Install from VSIX*) and point `tachyonscript.server.path` at `bin/tys.bat` (Windows) or
+`bin/tys` of the `tys` download. You get highlighting, snippets, errors and security findings
+as you type, completion, hover documentation, an outline and *Format Document*. Other editors
+can start `tys lsp` as a language server (see
 [Admin commands](Admin-Commands#checking-scripts-without-a-server)).
 
 ### Can players' messages be translated?

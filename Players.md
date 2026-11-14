@@ -87,6 +87,26 @@ command heal(target: Player? = null) {
 }
 ```
 
+### Hearts in two rows
+
+With gear that raises `maxHealth`, the client draws more and more rows of hearts. `healthScale`
+sets how much health the hearts stand for (the client shows `health / maxHealth * healthScale`;
+40 is two rows) and turns `healthScaled` on; `healthScaled = false` draws real health again.
+Absorption hearts are not scaled and still add rows.
+
+```tys
+// At most two rows of hearts; low max health keeps its normal look.
+every 1 second {
+    for p in server.players {
+        if p.maxHealth > 40 {
+            p.healthScale = 40.0
+        } else {
+            p.healthScaled = false
+        }
+    }
+}
+```
+
 ## Game mode, flight and movement
 
 | Member | Meaning |

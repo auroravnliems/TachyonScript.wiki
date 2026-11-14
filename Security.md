@@ -16,12 +16,49 @@ a proof that its game logic, permissions or economy are correct. Use the
 |--------|---------|
 | Allow / warn | The revision can activate; warnings remain available for review. |
 | Quarantine / disable | Execution is revoked, including dependent scripts and old callbacks. The source and report are preserved. |
-| Pending | The deterministic scanner exhausted its budget, or AI failed with an explicit `failure-policy: keep-pending`. The revision cannot activate. |
+| Pending | The scanner itself failed, or AI failed with an explicit `failure-policy: keep-pending`. The revision cannot activate. |
+
+A script too large for the scan budget (each script has its own) is reported as
+`ANALYSIS_INCOMPLETE` and quarantined on its own, because the code after the stop point was
+never checked; other scripts are not affected. Approve that exact revision with
+`/tys security approve <file>`, or split the script into smaller modules.
 
 Concrete deterministic critical findings can quarantine automatically. AI critical findings
 also need valid identities, hashes, compiler locations, compatible capabilities and concrete
 evidence; an unsupported claim is not enough. Higher-confidence wording cannot replace these
-checks. High/medium findings normally warn for administrator review.
+checks. High/medium findings normally warn for administrator review; low and info findings
+are advisory notes that stay in the audit and in `/tys security status` without alerting
+anyone.
+
+## False positives and ignored rules
+
+Since 0.8.0 the analyzer only reports what a value can actually do:
+
+| Not reported any more | Why |
+|---|---|
+| `player.performCommand(...)`, `player.chat("/...")` on the command sender, the event's player or `click.player` | The command runs with that player's own permissions; they could type it |
+| Player names, numbers and values the script chose inside commands (`"lp user {player.name} parent add vip"`) | They cannot change command syntax (an advisory note at most) |
+| Menu commands from data files and PlaceholderAPI values | Server data, not text a player typed |
+| One `after` per event, click, list element or finished task; fixed loops up to 100 steps | Normal scheduling; growth needs a `while` loop, a typed length or a repeating task started from a task |
+| `if player.hasPermission("a") \|\| player.hasPermission("b")` | Counts as a permission boundary |
+| Scheduled restarts | A note |
+
+Still blocked: text a player typed reaching a console command, SQL, a file write or the
+network without a permission boundary (`server.dispatch("say " + message)`), `op` or `"*"`
+grants without one, credentials sent out, path escapes and private network targets.
+
+Check scripts before uploading them with `tys security <scripts folder>` (see
+[Admin commands](Admin-Commands#checking-scripts-without-a-server)); every finding shows its
+rule. A rule or category you never want to be warned about goes into the configuration:
+
+```yaml
+security:
+  ignored-rules: [DYNAMIC_COMMAND, EVENT_SPAM]
+```
+
+Ignored findings are still analyzed and kept in the audit, but never warn or block. An
+unknown name stops the security configuration from loading and the message names the
+setting.
 
 Quarantine is logical: the original `.tys` file stays on disk. Retired code cannot continue
 through old function references or queued effects, and security revocation does not run its
@@ -75,11 +112,13 @@ The complete default YAML is in [Configuration](Configuration#the-whole-file).
 | `security.max-pending-tasks` | `1024` per script; includes declared and scheduled tasks |
 | `security.allowed-network-hosts` | `[]`; exact administrator-owned host exceptions |
 | `security.native-capabilities` | `{}`; resolved native declaration IDs mapped to addon capabilities |
+| `security.provider` | `qwen`; the built-in reviewer (`openai-compatible` is the same). The AI service is chosen by `security.ai.endpoint`. |
 | `security.ai.enabled` | `false`; requires an endpoint, model and server-owned secret when enabled |
 | `security.ai.failure-policy` | `warn`; AI outages retain deterministic decisions. `keep-pending` explicitly requires a completed AI review. |
 | `security.ai.max-output-tokens` | `4096`; requested output budget, not permission to accept truncated JSON |
 | `security.ai.review-mode` | `background`; loads never wait for the provider (a changed script keeps its previous version until reviewed). `blocking` waits, as before 0.6.0. |
 | `security.ai.max-concurrent-reviews` | `2`; parallel provider requests (1-8) |
+| `security.ai.max-request-bytes` / `max-review-parts` | `1048576` / `32`; a larger script is split into at most this many requests of at most this size |
 | `security.discord.enabled` | `false`; enables delivery to a configured webhook |
 
 For optional Qwen-compatible review, configure the endpoint and model for the server's
@@ -99,6 +138,13 @@ once per five minutes. Authentication, credit, rate-limit and invalid-response f
 have safe explanations without response bodies or credentials. `scanall` respects the
 cooldown; `security reload` resets it after configuration changes. A service outage is
 not evidence of a script vulnerability.
+
+A rate limit (HTTP 429) is waited out: a background review waits as long as the provider
+asks (`Retry-After`), up to a minute per retry. When the provider asks for a longer pause,
+such as an exhausted daily quota, TachyonScript does not ask again before it (up to six
+hours; the alert says how long), and afterwards the reviews it deferred **resume by
+themselves**, without a reload. Other failures (a wrong key, no credits) wait for the next
+reload or `/tys security reload`.
 
 Ordinary scheduling from an event no longer warns by itself. Deferred menu/HTTP
 callbacks do not inherit the loop that registered them; scheduling inside their own
@@ -130,6 +176,39 @@ secret argument and compiler-proven danger. Pure computations and property reads
 untrusted data are only counted; code shared by several handlers is sent once with all
 of them. Requests are about five times smaller than in 0.5.1, so reviews are faster and
 cheaper. Scripts with nothing to review never contact the provider.
+
+### Providers with small limits
+
+Free plans often limit the tokens of one minute; Groq's free plan allows 8,000 for
+`openai/gpt-oss-120b` and counts the requested output budget too. TachyonScript splits a
+larger script into requests of at most `max-request-bytes`; each request carries the
+script's declarations, part of its code and only the findings about that part. Measured
+on the 32 scripts of a real server, these values fit Groq's free plan with about 700 tokens
+to spare (128 requests, every script reviewable):
+
+```yaml
+security:
+  provider: qwen
+  ai:
+    enabled: true
+    failure-policy: warn
+    review-mode: background
+    max-concurrent-reviews: 1
+    endpoint: "https://api.groq.com/openai/v1/chat/completions"
+    model: "openai/gpt-oss-120b"
+    api-key: "${GROQ_API_KEY}"
+    read-timeout-ms: 30000
+    max-request-bytes: 14336
+    max-output-tokens: 3072
+```
+
+A script that cannot fit the limits (or that the provider answers with HTTP 413) is skipped
+on its own: the built-in checks still decide it, one `AI_SKIPPED` incident names the limit,
+and the other scripts are reviewed as usual. Raise `max-request-bytes`, or accept that this
+script has no AI opinion. With the free plan's daily quota (200,000 tokens), the first
+review of a whole server takes a few days; it continues by itself and afterwards only
+changed scripts are sent. If the log often says `Incomplete model response`, use
+`max-request-bytes: 12288` with `max-output-tokens: 4096`.
 
 ## File and network boundaries
 

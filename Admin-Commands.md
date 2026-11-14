@@ -216,7 +216,7 @@ of the bytecode backend).
 ## /tys version
 
 ```text
-TachyonScript 0.7.0-SNAPSHOT
+TachyonScript 1.0.0
   Language level: 2
   IR format: 2
   Backend: interpreter
@@ -248,7 +248,23 @@ Checked 12 files: 1 error, 0 warnings (212.4 ms)
 A folder is checked like the plugin's scripts folder, so scripts can import each other; a file
 given on its own is checked alone (an `import` of another file then fails, and `tys` says so).
 `tys check` exits with status 1 when a script has errors, so a CI pipeline can refuse broken
-scripts before they reach the server. Other commands: `tys dump tokens|ast|bound|ir|code <file>`
+scripts before they reach the server.
+
+```sh
+tys security plugins/TachyonScript/scripts           # what security would block or warn about
+tys security plugins/TachyonScript/scripts --notes   # also the advisory notes
+tys fmt plugins/TachyonScript/scripts                # re-indent every script in place
+tys fmt plugins/TachyonScript/scripts --check        # only list what would change
+```
+
+`tys security` runs the plugin's compiler-backed security checks (not the AI reviewer) and
+prints each finding with its line, rule and source; it exits with status 3 when a script would
+be blocked, and `--ignore=RULE` previews `security.ignored-rules`. `tys fmt` sets indentation to
+four spaces per level, removes trailing spaces and extra blank lines and keeps every token and
+comment as it is (it checks this before writing). `tys lsp` is a language server for editors:
+the VS Code extension `tachyonscript-<version>.vsix` starts it.
+
+Other commands: `tys dump tokens|ast|bound|ir|code <file>`
 (compiler stages), `tys dump passes <file>` (the IR after every optimization step),
 `tys dump bytecode <file>` (the JVM classes that `runtime.backend: bytecode` would define),
 `tys docs` (the [API reference](API-Reference) as Markdown) and `tys version`.

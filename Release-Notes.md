@@ -1,5 +1,59 @@
 # Release notes
 
+## 1.0.0 — 2026-11-11
+
+The first release version. Language level 2 and IR format 2 are unchanged: scripts and
+addons written for 0.8.0 keep working.
+
+### Added: custom content, MythicMobs and packets
+
+- `content.*` reads and places custom items, blocks, furniture and glyphs from Nexo, Oraxen,
+  ItemsAdder and MythicMobs through one API. Write `nexo:ruby_sword` to name the plugin, or
+  just `ruby_sword` to use the first installed plugin that knows it (order:
+  `integrations.content-order` in [Configuration](Configuration)). Without the plugin, reads
+  return nothing and actions say which plugin is missing.
+- Events such as `content.block.place`, `content.furniture.interact` and `mythic.mob.death`
+  work the same whichever plugin owns the content; cancelling them cancels the original.
+- `packets.*` (needs PacketEvents): client-side entities that only exist for the players who
+  see them, clicks on them, and packet handlers by type name. Everything a script creates is
+  removed when the script is reloaded or disabled.
+
+### Fixed: one large script no longer stops every script from loading
+
+A single very large script used to exhaust the security scan for the whole reload, so no
+script activated. Each script now has its own budget. A script that runs out is held on its
+own (`ANALYSIS_INCOMPLETE`) until an administrator approves that exact revision with
+`/tys security approve <file>`; every other script loads normally. See [Security](Security).
+
+## 0.8.0-SNAPSHOT — 2026-10-22
+
+### Fixed: security warned about and blocked ordinary scripts
+
+On a real server with 59 scripts, 0.7.1 warned about 13 and quarantined one (a JSON menu)
+with 159 findings, none of them a vulnerability. 0.8.0 gives the same scripts no warning and
+no block, only advisory notes. Commands a player runs as themselves, player names and numbers
+in commands, menu commands from data files, PlaceholderAPI values and ordinary scheduling are
+no longer reported; `||` permission checks count as a boundary; notes (low/info findings) no
+longer alert anyone. Dangerous patterns are still blocked. See
+[Security](Security#false-positives-and-ignored-rules).
+
+### Added
+
+* `security.ignored-rules` ([Configuration](Configuration)).
+* `tys security`, `tys fmt` and `tys lsp`, and a VS Code extension with highlighting,
+  snippets, errors and security findings as you type, completion, hover, outline and
+  formatting ([Admin commands](Admin-Commands#checking-scripts-without-a-server)).
+* `Player.healthScale` and `Player.healthScaled`: at most two rows of hearts however high
+  max health gets ([Players](Players#hearts-in-two-rows)).
+
+## 0.7.1-SNAPSHOT — 2026-10-15
+
+### Fixed: commands with `@permission` failed when typed but worked from an NPC
+
+The server no longer gates root commands with the root's own `@permission`: every command and
+sub-command checks its own permission when it runs, with its `@permissionMessage`, and tab
+completion only offers what the sender may use.
+
 ## 0.7.0-SNAPSHOT — 2026-10-07
 
 ### Fixed: the plugin no longer stops because of its security folder
@@ -14,6 +68,20 @@
   damaged journal is kept as evidence, the journal is rebuilt from the per-incident reports,
   quarantines stay in force, and the console and `/tys security status` say what happened.
   A folder damaged by 0.6.0 is repaired on the first start of 0.7.0.
+
+### Fixed: AI reviews with small provider limits (Groq, free OpenRouter models)
+
+* `security.provider: gpt-oss` (any name other than `qwen` or `openai-compatible`) no longer
+  stops the plugin: it logs a warning and uses the built-in reviewer. Configuration errors
+  now name the setting and what it accepts, never its value.
+* Each request of a split review carries only the findings about its own code, so every
+  script can be reviewed with small requests. A script that still does not fit is skipped
+  on its own (`AI_SKIPPED`) instead of pausing the reviews of all scripts after it.
+* Rate limits are waited out, and after a longer pause (an exhausted daily quota) the
+  deferred reviews resume by themselves. See
+  [Providers with small limits](Security#providers-with-small-limits).
+* Console warnings of incidents without findings show their reason instead of an empty
+  `WARN:`; an approved script with nothing found is no longer reported as a warning.
 
 ### Bytecode backend (opt-in)
 

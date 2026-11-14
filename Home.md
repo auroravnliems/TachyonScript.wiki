@@ -1,6 +1,6 @@
 # TachyonScript
 
-This wiki documents **0.7.0-SNAPSHOT**, language level 2 and IR format 2, built for
+This wiki documents **1.0.0**, language level 2 and IR format 2, built for
 Paper 1.21.11 with Java 21. See the [release notes](Release-Notes) for this update.
 
 **TachyonScript** is a scripting language for Paper and Folia Minecraft servers.
@@ -49,18 +49,20 @@ command daily {
 
 ## New in this update
 
-* A damaged `plugins/TachyonScript/security/` folder no longer stops the plugin. 0.5.1 and
-  0.6.0 could refuse to start with `Security audit integrity check failed; activation
-  blocked` after the server stopped during a background AI review; 0.7.0 repairs such a
-  folder on its first start and keeps every quarantine. See
-  [Security](Security#audit-and-recovery).
-* An optional [bytecode backend](Performance-and-Folia#bytecode-backend)
-  (`runtime.backend: bytecode`) runs loops about 11 times and script calls about 3 times
-  faster than the interpreter, which stays the default.
-* `tys dump bytecode <file>` shows the generated JVM classes
+* Security no longer warns about or blocks ordinary scripts: commands a player runs as
+  themselves, player names and numbers in commands, menu commands from data files and normal
+  scheduling are not reported, and advisory notes no longer alert anyone. On a server with 59
+  scripts, 13 warnings and one block became none. Rules you never want to hear about can be
+  listed in `security.ignored-rules` ([Security](Security#false-positives-and-ignored-rules)).
+* `tys security` shows on your computer what the security checks would block or warn about,
+  `tys fmt` re-indents scripts, and `tys lsp` with the VS Code extension gives highlighting,
+  errors and security findings as you type, completion, hover and formatting
   ([command-line tool](Admin-Commands#checking-scripts-without-a-server)).
-* The [API reference](API-Reference) is unchanged: 111 events, 239 global entries and 780
-  members across 187 type sections. Earlier changes are in the [release notes](Release-Notes).
+* `healthScale` keeps hearts in two rows however high max health gets
+  ([Players](Players#hearts-in-two-rows)).
+* The [API reference](API-Reference) adds `Player.healthScale` and `Player.healthScaled`: 111
+  events, 239 global entries and 782 members across 187 type sections. Earlier changes are in
+  the [release notes](Release-Notes).
 
 ## Start here
 
