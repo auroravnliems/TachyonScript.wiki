@@ -5,21 +5,78 @@ events and constants — for example the API of your own plugin. Scripts use the
 the standard library: the compiler checks their types, suggests them in "did you mean"
 messages, and calls them directly, without reflection.
 
-> The addon API is new and may still change before 1.0. TachyonScript is not published to a
-> Maven repository yet; compile against the plugin jar.
+> Use JDK 25. The library to compile against is on `https://repo.asgmc.net/releases`.
 
 ## 1. Set up the project
 
+With `build.gradle.kts` (Kotlin):
+
 ```kotlin
-// build.gradle.kts of your plugin
+repositories {
+    mavenCentral()
+    maven("https://repo.papermc.io/repository/maven-public/")
+    maven("https://repo.asgmc.net/releases")
+}
+
 dependencies {
-    compileOnly("io.papermc.paper:paper-api:1.21.11-R0.1-SNAPSHOT")
-    compileOnly(files("libs/TachyonScript-0.7.0-SNAPSHOT.jar"))
+    compileOnly("io.papermc.paper:paper-api:26.3.build.277-stable")
+    compileOnly("net.asgmc.tachyonscript:tachyon-stdlib:2.0.0")
 }
 ```
 
+With `build.gradle` (Groovy):
+
+```groovy
+repositories {
+    mavenCentral()
+    maven { url = 'https://repo.papermc.io/repository/maven-public/' }
+    maven { url = 'https://repo.asgmc.net/releases' }
+}
+
+dependencies {
+    compileOnly 'io.papermc.paper:paper-api:26.3.build.277-stable'
+    compileOnly 'net.asgmc.tachyonscript:tachyon-stdlib:2.0.0'
+}
+```
+
+With Maven:
+
+```xml
+<repositories>
+    <repository>
+        <id>papermc</id>
+        <url>https://repo.papermc.io/repository/maven-public/</url>
+    </repository>
+    <repository>
+        <id>asgmc</id>
+        <url>https://repo.asgmc.net/releases</url>
+    </repository>
+</repositories>
+
+<dependencies>
+    <dependency>
+        <groupId>io.papermc.paper</groupId>
+        <artifactId>paper-api</artifactId>
+        <version>26.3.build.277-stable</version>
+        <scope>provided</scope>
+    </dependency>
+    <dependency>
+        <groupId>net.asgmc.tachyonscript</groupId>
+        <artifactId>tachyon-stdlib</artifactId>
+        <version>2.0.0</version>
+        <scope>provided</scope>
+    </dependency>
+</dependencies>
+```
+
+`tachyon-stdlib` has the types of the standard library, such as `MinecraftTypes`, and brings
+`tachyon-api` with it. Use the version that your server runs. Keep both out of your own jar
+(`compileOnly`, `provided`): at run time the classes come from the TachyonScript plugin. The
+repository starts at 2.0.0; for an older version, compile against its plugin jar.
+
 ```yaml
 # plugin.yml of your plugin
+api-version: '26.3'
 depend: [TachyonScript]
 ```
 
@@ -179,7 +236,7 @@ public final class CoinsPlugin extends JavaPlugin {
 After the server starts, the console lists the addon:
 
 ```text
-[TachyonScript] TachyonScript 0.7.0-SNAPSHOT (language level 2, interpreter backend) on Paper 1.21.11; addons: Coins
+[TachyonScript] TachyonScript 2.0.0 (language level 2, interpreter backend) on Paper 26.3; addons: Coins
 ```
 
 Scripts can now use it, and `/tys version` lists it:
@@ -238,6 +295,10 @@ bindings.bind(EACH_RICH, (NativeFunction.OfVoid) a -> {
 
 `ScriptFunction.invoke(...)` runs the script code on the calling thread, under the usual safety
 limits. Let script errors propagate: they are reported at the script's line.
+
+If a function keeps the lambda and calls it whenever something happens, begin its name with
+`on` (`npc.onClick`). The [security scan](Security) then knows that any player can set it off, also
+when a staff command registered it.
 
 ### Types whose values can be saved
 

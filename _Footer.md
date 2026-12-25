@@ -1,1 +1,1 @@
-TachyonScript 1.0.0 · [Repository](https://github.com/auroravnliems/TachyonScript) · [Changelog](https://github.com/auroravnliems/TachyonScript/blob/main/CHANGELOG.md) · [Report a problem](https://github.com/auroravnliems/TachyonScript/issues) · Every example on these pages is compiled by the project's tests.
+TachyonScript 2.0.0 · [Repository](https://github.com/auroravnliems/TachyonScript) · [Release notes](Release-Notes) · [Report a problem](https://github.com/auroravnliems/TachyonScript/issues) · Every example on these pages is compiled by the project's tests.

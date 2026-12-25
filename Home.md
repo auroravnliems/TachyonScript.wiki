@@ -1,7 +1,7 @@
 # TachyonScript
 
-This wiki documents **1.0.0**, language level 2 and IR format 2, built for
-Paper 1.21.11 with Java 21. See the [release notes](Release-Notes) for this update.
+This wiki documents **2.0.0**, language level 2 and IR format 2, built for
+Paper and Folia 26.3 and Paper 26.4.1 with Java 25. See the [release notes](Release-Notes) for this update.
 
 **TachyonScript** is a scripting language for Paper and Folia Minecraft servers.
 Scripts are small text files you drop into `plugins/TachyonScript/scripts/`. They are
@@ -30,7 +30,7 @@ command daily {
 * **Everything built in.** Events, commands with typed arguments, timers, variables
   saved per server or per player, SQL databases, menus, items, inventories, boss bars,
   sidebars, holograms, particles, sounds, web requests, JSON, Vault and PlaceholderAPI —
-  more than 900 functions and properties and 111 events, without addons.
+  more than 1,700 functions and properties and 266 events, without addons.
 * **Checked before it runs.** Typos, wrong types and missing arguments are compile
   errors with suggestions, not surprises at 3 a.m.
 * **Compiled once.** Scripts run as compact register code in TachyonScript's own engine,
@@ -49,20 +49,14 @@ command daily {
 
 ## New in this update
 
-* Security no longer warns about or blocks ordinary scripts: commands a player runs as
-  themselves, player names and numbers in commands, menu commands from data files and normal
-  scheduling are not reported, and advisory notes no longer alert anyone. On a server with 59
-  scripts, 13 warnings and one block became none. Rules you never want to hear about can be
-  listed in `security.ignored-rules` ([Security](Security#false-positives-and-ignored-rules)).
-* `tys security` shows on your computer what the security checks would block or warn about,
-  `tys fmt` re-indents scripts, and `tys lsp` with the VS Code extension gives highlighting,
-  errors and security findings as you type, completion, hover and formatting
-  ([command-line tool](Admin-Commands#checking-scripts-without-a-server)).
-* `healthScale` keeps hearts in two rows however high max health gets
-  ([Players](Players#hearts-in-two-rows)).
-* The [API reference](API-Reference) adds `Player.healthScale` and `Player.healthScaled`: 111
-  events, 239 global entries and 782 members across 187 type sections. Earlier changes are in
-  the [release notes](Release-Notes).
+* The security scan finds dangerous scripts it used to let through, such as `player.setOp(true)` in a
+  command for everyone, and no longer blocks large scripts or typed text that was checked. Read
+  [before you update](Release-Notes#before-you-update).
+* Addon projects get the library from a Maven repository instead of the plugin jar
+  ([Writing addons](Writing-Addons)).
+
+Compared with 1.1.0, this version also has regions, mob types, Minecraft 26.4 and more than twice
+as many events. All changes are in the [release notes](Release-Notes).
 
 ## Start here
 

@@ -2,9 +2,9 @@
 
 ### Which servers does TachyonScript run on?
 
-Paper and Folia for Minecraft 1.21.x (built against 1.21.11), with Java 21. Forks of Paper
-(Purpur and similar) work as well. Spigot and CraftBukkit are not supported: TachyonScript uses
-Paper's API (Adventure text, region schedulers, ...).
+TachyonScript 2.0.0 targets Paper and Folia for Minecraft 26.3, and Paper 26.4.1, with Java 25.
+Servers on 1.21.x can keep using TachyonScript 1.0.0. Scripts that use virtual entities
+or packet listeners also need the Spigot build of PacketEvents 2.15.1.
 
 ### Can it run my Skript scripts?
 
@@ -169,10 +169,10 @@ head-to-head comparison with Skript. The optional bytecode backend runs script l
 ### Does it work on Folia?
 
 The plugin has Folia integration, with region ownership rules and restrictions on sidebars,
-world creation and cross-region entity creation. The 0.7.0 core probe passed on live
-Folia and Paper 1.21.11 with both execution backends, including region ownership, teleport, reload and SQLite
-shutdown. Folia client menus, external integrations and load tests remain outside
-that probe. See [Performance and Folia](Performance-and-Folia#folia).
+world creation and cross-region entity creation. The checks of 2.0.0 on real
+Folia and Paper 26.3 servers passed with both execution backends. They cover region ownership,
+teleport, reload, SQLite shutdown and PacketEvents 2.15.1, but not client menus or load.
+See [Performance and Folia](Performance-and-Folia#folia).
 
 ### Security warns about (or blocked) a script that does nothing dangerous
 
@@ -198,11 +198,22 @@ The messages of script commands are in `config.yml` (`commands.messages`). Scrip
 `player.locale` (`en_us`, `vi_vn`, ...) to answer in the player's language, and
 `text.translatable(key)` shows Minecraft's own texts in every language.
 
+### Does TachyonScript send anything about my server?
+
+Yes, usage numbers to [bStats](https://bstats.org/plugin/bukkit/TachyonScript/36263): the plugin,
+server, Minecraft and Java versions, the operating system, the number of CPU cores, online mode, how
+many players are online and a random server id. bStats adds the country. Scripts, player names and
+settings are not sent. To turn it off, set `enabled: false` in `plugins/bStats/config.yml` and
+restart. The same switch covers Paper's own report and every other plugin that uses bStats.
+
+The AI review and the Discord alerts also send data, and both are off until you configure them. See
+[Security](Security).
+
 ### How do I update TachyonScript?
 
 Replace the jar in `plugins/` and restart. Scripts written for the same language level (shown by
-`/tys version`) keep working; the [changelog](https://github.com/auroravnliems/TachyonScript/blob/main/CHANGELOG.md)
-lists what changed. Keep the `plugins/TachyonScript/` folder, including `security/`: 0.7.0
+`/tys version`) keep working; the [release notes](Release-Notes)
+list what changed. Keep the `plugins/TachyonScript/` folder, including `security/`: 0.7.0
 repairs a security folder damaged by 0.5.1 or 0.6.0 on its first start. Do not upload a copy
 of that folder over a running server.
 

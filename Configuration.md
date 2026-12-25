@@ -318,7 +318,7 @@ Turn it on while developing scripts or investigating a problem, and off on a liv
 | Option | Default | Meaning |
 |--------|---------|---------|
 | `content-order` | `[nexo, oraxen, itemsadder, mythic]` | Order in which `content.*` looks up an id written without a plugin, such as `ruby` instead of `nexo:ruby`. |
-| `packets` | `true` | Enables `packets.*` and client-side entities when PacketEvents is installed. |
+| `packets` | `true` | Enables `packets.*` and client-side entities when PacketEvents is installed. Use `packetevents-spigot-2.15.1.jar` for Minecraft 26.3. |
 
 These plugins are optional and installed separately; scripts compile and load without them.
 Changes take effect after a restart.

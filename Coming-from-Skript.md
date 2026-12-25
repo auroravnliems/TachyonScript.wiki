@@ -16,14 +16,14 @@ Kotlin or JavaScript. This guide maps concepts, not every Skript feature. The bi
 
 ## Migration scope
 
-The 0.5.1 source audit records decisions for 29 of 941 Skript classes, with 912 still
-unreviewed. Of those reviewed, 12 are implemented, 6 adapted, 6 already covered, 1 partial
-and 4 missing. This is not a claim of full language or API parity.
+For 2.0.0-BETA, 172 things Skript 2.17.2 can do were written in TachyonScript to see which were
+missing. 150 of them now compile and are checked by every build
+([parity.tys](https://github.com/auroravnliems/TachyonScript/blob/main/tools/skript-parity/parity.tys)).
+Left out on purpose: `wait` (use `after 5 seconds { }`), calling functions by a name in a string,
+declaring events in a script, and changing the inventory of a player who is offline.
 
-This update adds statistics, transient metadata, typed block states, sign sides, display
-transforms and bounding boxes. Loot/AnvilView APIs and offline statistics remain gaps.
-Consult the [API reference](API-Reference) for exact signatures; TachyonScript does not
-execute `.sk` files or replace its engine with Skript's.
+TachyonScript does not run `.sk` files; scripts have to be rewritten. Consult the
+[API reference](API-Reference) for exact signatures.
 
 Metadata is shared temporary TachyonScript data, cleaned up when the latest writer stops;
 it is not Bukkit/Skript metadata or saved data. Menu clicks use `MenuClick`; generic
@@ -53,7 +53,7 @@ inventory click/drag events do not run anywhere inside a Menu view. See
 | `set death message to "..."` | `event.deathMessage = "..."` |
 | `set chat format to ...` | `event.cancel()` then `broadcast("...")`, see [Messages and text](Messages-and-Text#formatting-the-chat) |
 
-All 111 events are listed on the [Events](Events#all-events) page.
+The [Events](Events#all-events) page has the most used ones, the [API reference](API-Reference#events) all 266.
 
 ### Text
 

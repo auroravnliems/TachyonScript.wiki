@@ -154,6 +154,7 @@ Annotations are written on the lines before `command`:
 | `@cooldown(30 seconds)` | How long a sender must wait between two uses. |
 | `@cooldownMessage("<red>Wait <remaining>!")` | The cooldown message of this command; `<remaining>` is the time left. |
 | `@cooldownBypass("node")` | Senders with this permission have no cooldown. |
+| `@suggest(name, list)` | What Tab offers for the parameter `name`; see [below](#your-own-tab-suggestions). |
 
 ```tys
 /// Gives a small reward once a day.
@@ -173,6 +174,31 @@ the command actually runs — a use that fails because of a wrong argument does 
 cooldown — and are kept in memory: a server restart resets them. For cooldowns that must
 survive restarts, save the last use in a `playerdata var` (see
 [Recipes](Recipes#daily-reward-that-survives-restarts)).
+
+## Your own Tab suggestions
+
+`@suggest(parameter, list)` replaces what Tab offers for a parameter. The list is worked out
+each time someone presses a key, so it follows your data:
+
+```tys
+persistent var homes: Map<string, Location> = {}
+
+@playerOnly
+@suggest(name, homes.keys)
+command home(name: string) {
+    let target = homes[name]
+    if target == null {
+        player.send("<red>No home named {name}.")
+        return
+    }
+    player.teleport(target)
+}
+```
+
+The expression can use `sender`, `player` (null for the console), `arguments` (the words before
+this one, a `List<string>`) and `input` (what is typed so far). Only suggestions that start with
+`input` are shown. A suggestion is a hint: the player can still type something else, so check the
+value in the command.
 
 ## Sub-commands
 

@@ -1,5 +1,125 @@
 # Release notes
 
+## 2.0.0 — 2026-12-25
+
+This is 2.0.0-BETA with the changes below.
+
+### Added: a Maven repository for addons
+
+- An addon no longer needs the plugin jar in its project. `tachyon-stdlib` and `tachyon-api` are on
+  `https://repo.asgmc.net/releases`: `compileOnly("net.asgmc.tachyonscript:tachyon-stdlib:2.0.0")`.
+  [Writing addons](Writing-Addons) has Gradle Kotlin, Gradle Groovy and Maven.
+
+### Added: usage statistics
+
+- The plugin reports to [bStats](https://bstats.org/plugin/bukkit/TachyonScript/36263), so
+  the project can see how many servers run it and on which Minecraft and Java versions. It sends
+  version numbers, the operating system, the number of CPU cores and how many players are online.
+  Scripts, player names and settings are not sent.
+- To turn it off, set `enabled: false` in `plugins/bStats/config.yml` and restart. The same switch
+  covers Paper's own report and every other plugin that uses bStats.
+
+### Fixed: dangerous scripts that the security scan let through
+
+- `player.setOp(true)` and `server.dispatch("op {player.name}")` in a command or event without a
+  permission check. The scan only knew `op` with a fixed name.
+- Text a player typed that was kept in a map before it reached a console command.
+- Text and commands read from packets (`packets.onReceive`).
+- A function that a staff command keeps in a variable or registers as a listener. Others set it off,
+  so it no longer counts as run by staff.
+
+### Fixed: harmless scripts that the security scan blocked
+
+- Large scripts. The scan went through a function again at every call and gave up with
+  `ANALYSIS_INCOMPLETE`. Now it does so once for each kind of arguments. The 40 scripts of a live server
+  take 2 seconds instead of 15, and the three that ran out of budget are scanned to the end.
+- Typed text that the script has limited to one word, with `matches("[a-z0-9_]+")`,
+  `replaceAll("[^a-z0-9_]", "")`, or `==` and `in` with values the script wrote.
+- A permission check kept in a `let` or returned by a function counts like one in an `if`.
+
+### Changed
+
+- The messages about `gui` and `eventtype` link to the wiki. They named files that only the source
+  code had.
+
+### Before you update
+
+- Run `tys security <scripts folder>` with the new `tys`, or read the console after the first start. A
+  script with a hole that the old scan missed is quarantined now; [Fixing a blocked script](Security#fixing-a-blocked-script) shows
+  what to change.
+- A script that an older version quarantined stays there, also when the new scan has nothing against it.
+  Run `/tys security approve <file>`, then `/tys security restore <incident>` with the id from
+  `/tys security incidents`.
+- An approval you gave earlier stays valid while the scan finds the same things in the script. If it
+  finds more now, the script is quarantined until you approve and restore it again.
+- With AI review on, scripts are reviewed once more.
+
+Scripts, saved data and `config.yml` need no change.
+
+## 2.0.0-BETA — 2026-12-22
+
+### Added: what was still missing next to Skript
+
+- Tab suggestions of your own: `@suggest(parameter, list)`. The list is worked out while the
+  player types and can use `sender`, `player`, `arguments` and `input`.
+- `regions.*` for WorldGuard, GriefPrevention and Residence: the regions at a place, their
+  owners and members, whether a player may build, and the cancellable events `region.enter`
+  and `region.leave`.
+- 148 more events, 259 in all: trades, brewing, anvils and enchanting tables, raids, projectiles,
+  leashes, chunk changes, block drops, loot, game rules, unknown commands and more.
+- More than 60 mob types with their own members (`Villager`, `Creeper`, `Horse`, `Wolf`, ...). After
+  `if entity is Villager` the script can use `entity.profession` and `entity.trades`.
+  `entity.variant` changes the look of any mob that has variants.
+- Items: heads by texture, books, potions, banners, fireworks, armor trims, bundles, rarity,
+  stack size, attributes, food, cooldown groups and Base64 text.
+- Blocks: furnaces, brewing stands, spawners, beacons, jukeboxes, campfires, signs, banners,
+  lecterns, command blocks, locks and lids. Loot tables, recipes, trees and structures.
+- Players: resource packs, sounds by key, particles with data, a world border of their own,
+  hidden entities and tab entries, keys held, anvils and other workstations, books, forced
+  respawn, transfers and BungeeCord/Velocity messages.
+- The server: IP bans, tick rate, freezing, whitelist enforcement, the command list. Vault
+  groups, prefixes and suffixes can be changed.
+- `list.median()`, `list.product()`, `text.sha256()`, `sha1()`, `md5()`, and more vector maths.
+- Statistics and the last death place of players who are offline.
+- `/tys eval <code>` runs one line. It needs `tachyonscript.eval`, which nobody has by
+  default and `tachyonscript.*` does not include; the console always may.
+
+### Added: Minecraft 26.4
+
+- One jar runs on Paper and Folia 26.3 and on Paper 26.4.1. `player.mods`, `player.mod(id)`,
+  `block.jukeboxPlaylist`, the event `player.tradeResult` and `loot.items` with a tool need
+  26.4. On 26.3 they end with an error that names the version, and the event does not run.
+- `tys check` knows the constants new in 26.4, such as `EntityType.FROSTBITE`.
+
+### Changed
+
+- The security scan treats writing a command block's command like a console command, and
+  changing permission groups like granting a permission.
+- Language level 2 and IR format 2 are unchanged: scripts written for 1.1.0 keep working.
+
+### Known limits of this beta
+
+- Folia fires no event for a teleport or a respawn. `player.chunkChange`, `region.enter` and
+  `region.leave` notice a teleport when the player next moves; `player.respawn` and
+  `player.postRespawn` do not run there. The tick rate cannot be changed on Folia.
+- Residence support has not run on a live server yet. WorldGuard and GriefPrevention have.
+
+## 1.1.0 — 2026-12-16
+
+### Minecraft 26.3 and PacketEvents 2.15.1
+
+- Run the plugin on Paper or Folia 26.3 with Java 25. For 1.21.x servers, keep
+  TachyonScript 1.0.0. The standalone CLI still runs on Java 21. Language level 2
+  and IR format 2 are unchanged.
+- Install [PacketEvents 2.15.1](https://github.com/retrooper/packetevents/releases/tag/v2.15.1)
+  separately to enable `packets.*` and virtual entities. Paper now allocates their
+  IDs using the spawn world. Right clicks arrive through `INTERACT_ENTITY`, and
+  `ATTACK` exposes the same target through `PacketView.entityId`.
+- The offline checker recognizes 335 additional Minecraft constants, including
+  `Material.BLACK_CONCRETE_SLAB`, `EntityType.CUSHION` and `Biome.DAPPLED_FOREST`.
+- MiniMessage links can use template arguments with Adventure 5. Invalid URLs
+  leave the label visible without a click action.
+
 ## 1.0.0 — 2026-11-11
 
 The first release version. Language level 2 and IR format 2 are unchanged: scripts and

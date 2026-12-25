@@ -17,6 +17,7 @@ Everything about scripts is managed with `/tys`. Every sub-command works from th
 | `/tys profile start\|stop\|report` | `tachyonscript.profile` | measures how long handlers, commands, tasks and placeholders take |
 | `/tys dump <script> [ir\|code]` | `tachyonscript.debug` | prints the compiled form of a script to the console |
 | `/tys version` | `tachyonscript.admin` | versions, server and addons |
+| `/tys eval <code>` | `tachyonscript.eval` | runs one line of code |
 
 `tachyonscript.*` grants all of them. Every permission defaults to operators. Tab completion
 suggests sub-commands and script names.
@@ -216,18 +217,34 @@ of the bytecode backend).
 ## /tys version
 
 ```text
-TachyonScript 1.0.0
+TachyonScript 2.0.0
   Language level: 2
   IR format: 2
   Backend: interpreter
   Reload mode: lenient
-  Server: Paper 1.21.11
-  Java: 21.0.12
+  Server: Paper 26.3
+  Java: 25.0.4.1
   Addons: none
 ```
 
 `Backend` is the configured `runtime.backend` (`interpreter` or `bytecode`); on Folia the
 server line ends with `(regionized multithreading)`. Include the output in bug reports.
+
+## /tys eval
+
+```text
+/tys eval server.onlinePlayers.size
+/tys eval player.location.block.type
+/tys eval shop.price("stone") * 64
+/tys eval broadcast("<gold>Restart in five minutes")
+```
+
+Runs one line and shows its value and type. `sender` and `player` are whoever typed it, and
+functions of active scripts are called by module name. The line passes the same static security
+rules as a script. Timers it starts stop at the next eval.
+
+Whoever may use this controls the server. `tachyonscript.eval` belongs to nobody by default,
+operators included, and `tachyonscript.*` does not contain it. The console always may.
 
 ## Checking scripts without a server
 

@@ -95,6 +95,8 @@ player.send("The winner is {winner}")
 | `minBy(x => key)`, `maxBy(...)` | element? | the element with the smallest / largest key |
 | `sum()` | number | sum of a list of numbers |
 | `average()` | `double` | average of a list of numbers |
+| `median()` | `double` | middle value of a list of numbers, 0 for an empty list |
+| `product()` | number | all numbers multiplied, 1 for an empty list |
 | `join()`, `join(separator)` | `string` | the elements as text, separated by `", "` or the separator |
 | `groupBy(x => key)` | `Map<K, List<T>>` | the elements grouped by a key |
 | `associateBy(x => key)` | `Map<K, T>` | each element under its key |

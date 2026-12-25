@@ -237,7 +237,7 @@ event player.move {
 
 ## All events
 
-The 111 events of the standard library, with the variables their handlers get. The members of
+The most used events of the 266 in the standard library, with the variables their handlers get. The members of
 each event object are in the [API reference](API-Reference). Addons can add more events.
 
 ### Players
@@ -383,6 +383,19 @@ each event object are in the [API reference](API-Reference). Addons can add more
 | `world.portalCreate` | `world: World`, `entity: Entity?`, `reason: string` | yes | A portal is created. |
 | `chunk.load` | `chunk: Chunk`, `world: World`, `newChunk: bool` |  | A chunk is loaded. |
 | `chunk.unload` | `chunk: Chunk`, `world: World` |  | A chunk is about to unload. |
+
+### Regions, chunks and other events added in 2.0
+
+| Event | Variables | Cancel | What happened |
+|-------|-----------|:------:|---------------|
+| `region.enter` | `player: Player`, `region: Region`, `from: Location`, `to: Location` | yes | A player is about to enter a WorldGuard region, GriefPrevention claim or residence. |
+| `region.leave` | `player: Player`, `region: Region`, `from: Location`, `to: Location` | yes | A player is about to leave one. |
+| `player.chunkChange` | `player: Player`, `from: Chunk`, `to: Chunk` |  | A player comes into another chunk. |
+
+There are about 145 more, for trades, brewing, anvils, enchanting tables, raids, leashes, block
+drops, loot, projectiles and the server. The [API reference](API-Reference) lists all 266 with
+their variables. On Folia `player.respawn` and `player.postRespawn` do not run, and a teleport counts for the three
+events above when the player next moves.
 
 ### Server
 

@@ -19,9 +19,9 @@ left to figure out while the server runs:
 * **Unused events cost nothing.** The server only listens to an event while a loaded script
   handles it.
 
-Historical measurements with JMH on a shared 4-vCPU cloud VM (not re-measured for
-0.7.0-SNAPSHOT; lower is better). The full setup and results
-are in the repository's [benchmarks](https://github.com/auroravnliems/TachyonScript/blob/main/docs/benchmarks.md):
+Measured with JMH on a shared 4-vCPU cloud VM before 0.7.0 (lower is better).
+`./gradlew :tachyon-benchmarks:jmh` in the [source code](https://github.com/auroravnliems/TachyonScript) runs the
+benchmarks on your machine:
 
 | Operation | Time |
 |-----------|------|
@@ -82,8 +82,6 @@ JMH on 2026-10-06 (i3-10105F, Microsoft JDK 21.0.12.1, two forks, 3 × 1 s warmu
 5 × 1 s measurement per fork) measured integer loops at 50.67/52.61 µs and double
 loops at 53.66/50.30 µs with optimization off/on. Confidence intervals overlap;
 there is no established speedup. The compile workload averaged 1.91/3.24 ms.
-The repository [benchmark report](https://github.com/auroravnliems/TachyonScript/blob/main/docs/benchmarks.md)
-includes error estimates and raw results.
 
 ## Writing fast scripts
 
@@ -152,12 +150,11 @@ undo completed changes. See [Admin commands](Admin-Commands#tys-disable-and-tys-
 is divided into regions, and each region runs on its own thread at the same time as the others.
 Plugins must not touch an entity or a block from a thread that does not own it.
 
-TachyonScript declares `folia-supported: true`. The 0.7.0 core probe passed 32 checks
-on Folia 1.21.11 build 14 and 28 on Paper build 132, with each backend, including two-region ownership,
-teleport, timers, reload/rollback, watchdog and SQLite shutdown. A Paper/Folia CI
-matrix has been added; its remote run is still pending. Player clients/menus,
-external integrations and sustained load need separate Folia coverage. See
-[the evidence and reproduction guide](https://github.com/auroravnliems/TachyonScript/blob/main/docs/integration.md).
+TachyonScript declares `folia-supported: true`. 2.0.0 passed 43 checks on a real
+Folia 26.3 build 31 server and 39 on Paper 26.3 build 277, on both backends. They cover
+two-region ownership on Folia, teleport, timers, reload, rollback, watchdog,
+SQLite shutdown and PacketEvents 2.15.1, but not menus or sustained load. The test runner is in
+[tachyon-integration](https://github.com/auroravnliems/TachyonScript/tree/main/tachyon-integration).
 The integration provides:
 
 * **Event handlers run on the thread that fired the event** — the region of the player or block.

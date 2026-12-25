@@ -1,6 +1,6 @@
 # Script security
 
-TachyonScript 0.7.0-SNAPSHOT reviews compiled sources **before activation**: before
+TachyonScript reviews compiled sources **before activation**: before
 initializers, load hooks, commands, handlers, placeholders or tasks can run. The default
 deterministic scanner uses the bound module graph, including imports and active dependencies.
 Source and dependency hashes are checked again before activation.
@@ -32,20 +32,64 @@ anyone.
 
 ## False positives and ignored rules
 
-Since 0.8.0 the analyzer only reports what a value can actually do:
+The scan only reports what a value can actually do:
 
-| Not reported any more | Why |
+| Not reported | Why |
 |---|---|
 | `player.performCommand(...)`, `player.chat("/...")` on the command sender, the event's player or `click.player` | The command runs with that player's own permissions; they could type it |
 | Player names, numbers and values the script chose inside commands (`"lp user {player.name} parent add vip"`) | They cannot change command syntax (an advisory note at most) |
 | Menu commands from data files and PlaceholderAPI values | Server data, not text a player typed |
 | One `after` per event, click, list element or finished task; fixed loops up to 100 steps | Normal scheduling; growth needs a `while` loop, a typed length or a repeating task started from a task |
-| `if player.hasPermission("a") \|\| player.hasPermission("b")` | Counts as a permission boundary |
+| Typed text the script has limited to one word: `matches("[a-z0-9_]+")`, `replaceAll("[^a-z0-9_]", "")`, `toInt() != null`, `==` or `in` with values the script wrote | One word cannot add anything to a command |
+| `if player.hasPermission("a") \|\| player.hasPermission("b")`, also when a function returns it | Counts as a permission boundary |
 | Scheduled restarts | A note |
 
-Still blocked: text a player typed reaching a console command, SQL, a file write or the
-network without a permission boundary (`server.dispatch("say " + message)`), `op` or `"*"`
-grants without one, credentials sent out, path escapes and private network targets.
+Still blocked: text a player typed reaching a console command, SQL or the network without a
+permission boundary (`server.dispatch("say " + message)`), also when a list, map, global or
+function carried it there; `op`, `setOp(true)` or `addPermission("*")` without one; credentials
+sent out, path escapes and private network targets. An `lp` command that grants `*` is a warning.
+
+### Fixing a blocked script
+
+A command that puts typed text into a console command needs either a permission or a check.
+Limit the text to one word:
+
+```tys
+@playerOnly
+command want(item: string) {
+    if !item.matches("[a-z0-9_]+") {
+        player.send("<red>Letters, digits and _ only.")
+        return
+    }
+    server.dispatch("give {player.name} {item} 1")
+}
+```
+
+When staff answer a question in chat, check the permission again where the answer arrives.
+The permission of the command that asked says nothing about who is typing now:
+
+```tys
+var renaming: Map<string, string> = {}
+
+@permission("ranks.edit")
+@playerOnly
+command renamerank(rank: string) {
+    renaming[player.name] = rank
+    player.send("<yellow>Type the new prefix in chat.")
+}
+
+event player.chat {
+    let rank = renaming.remove(player.name)
+    if rank == null || !player.hasPermission("ranks.edit") {
+        return
+    }
+    event.cancel()
+    server.dispatch("lp group {rank} meta setprefix {message}")
+}
+```
+
+Text the script wrote to a file, item names and sign lines count as the server's own. If a
+script runs commands from there, make sure only staff can write them.
 
 Check scripts before uploading them with `tys security <scripts folder>` (see
 [Admin commands](Admin-Commands#checking-scripts-without-a-server)); every finding shows its
